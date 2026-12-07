@@ -222,19 +222,21 @@ class Device(UserMixin, db.Model):
         return "none"
 
     def get_std_week_predefined_label(self, now_tz_aware):
-        day_of_week = now_tz_aware.weekday()
-        minutes_since_midnight = now_tz_aware.hour * 60 + now_tz_aware.minute
-        predefined_label = "pause"
-        for block in self.standard_week:
-            start = block["start"]
-            if start[0] == day_of_week:
-                if start[1] * 60 + start[2] < minutes_since_midnight:
-                    predefined_label = block["temperature"]
-                else:
-                    break
-            if start[0] > day_of_week:
-                break
-        return predefined_label
+        """Program of the latest week block that has started, including one
+        that starts this minute. Before the first block of the week, the last
+        block of the previous week is still active."""
+        now_minute = (
+            now_tz_aware.weekday() * 1440 + now_tz_aware.hour * 60 + now_tz_aware.minute
+        )
+        blocks = sorted(
+            (block["start"][0] * 1440 + block["start"][1] * 60 + block["start"][2], i)
+            for i, block in enumerate(self.standard_week)
+        )
+        if not blocks:
+            return "pause"
+        started = [b for b in blocks if b[0] <= now_minute]
+        _, index = started[-1] if started else blocks[-1]
+        return self.standard_week[index]["temperature"]
 
     def __repr__(self):
         return f"<Entry [{self.hardware_id}] {self.source}>"

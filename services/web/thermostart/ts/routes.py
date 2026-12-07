@@ -16,6 +16,7 @@ from thermostart.models import Device, DeviceMessage, Location, ParsedMessage
 
 from .utils import (
     Source,
+    StatusLed,
     clamp_pause_setpoint,
     decrypt_request,
     encrypt_response,
@@ -139,6 +140,52 @@ def _dhw_mode_for_preset(device, preset):
         return 1 if int(value) else 0
     except (TypeError, ValueError):
         return 0
+
+
+def _scheduled_dhw(device):
+    """Hot-water bit (0/1) of the program the schedule has active right now."""
+    now_tz_aware = device.get_now_tz_aware()
+    preset = device.get_exception_predefined_label(now_tz_aware)
+    if preset == "none":
+        preset = device.get_std_week_predefined_label(now_tz_aware)
+    return _dhw_mode_for_preset(device, preset)
+
+
+def _setpoint_tag(device):
+    """<SVSET> for device.target_temperature (tenths of C).
+
+    hw2-hw5 firmware (30020018, 30030030, 30040030/43, 30050046) treats the
+    old form <SVSET>n</SVSET> as a setpoint with hot water forced ON. The new
+    form <SVSET><VAL>n</VAL><DHW>0|1</DHW></SVSET> lets the server choose; we
+    keep the hot-water setting of the program that is active now. The firmware
+    ignores the whole tag unless VAL is 50..300 and DHW is exactly 0 or 1.
+
+    The hw1 firmware (20141018) only knows the old form (it would read the new
+    one as 0 and ignore it) and has no hot-water flag on a setpoint.
+    """
+    if device.hw == 1:
+        return f"<SVSET>{device.target_temperature}</SVSET>"
+    return (
+        f"<SVSET><VAL>{device.target_temperature}</VAL>"
+        f"<DHW>{_scheduled_dhw(device)}</DHW></SVSET>"
+    )
+
+
+def _status_led_tag(device):
+    """Status LED: 0 off, 1 errors only, 2 on (default).
+
+    Every firmware (hw1-hw5) matches the tag name exactly as "SL"; the "SLS"
+    that was sent before was silently ignored. The firmware reads the value
+    with atoi, so anything that is not 0..3 (e.g. "None") would turn the LED
+    off; send the firmware default instead.
+    """
+    try:
+        sl = int(device.sl)
+    except (TypeError, ValueError):
+        sl = StatusLed.ENABLED.value
+    if not 0 <= sl <= 3:
+        sl = StatusLed.ENABLED.value
+    return f"<SL>{sl}</SL>"
 
 
 def _pause_record(device):
@@ -464,11 +511,11 @@ def api():
         xml += (
             f"<INIT><SRC>{device.source}</SRC><LOCALE>{device.locale}</LOCALE></INIT>"
         )
-        xml += f"<SVSET>{device.target_temperature}</SVSET>"
+        xml += _setpoint_tag(device)
         xml += f"<BVSET>{device.outside_temperature}</BVSET>"
         xml += f"<TA>{device.ta}</TA>"
         xml += f"<DIM>{device.dim}</DIM>"
-        xml += f"<SLS>{device.sl}</SLS>"
+        xml += _status_led_tag(device)
         xml += f"<SD>{device.sd}</SD>"
         xml += (
             f"<PID><KP>{device.kp}</KP><TI>{device.ti}</TI><TD>{device.td}</TD></PID>"
@@ -485,12 +532,12 @@ def api():
         ):
             xml += "<PAUSE>0</PAUSE>"
             xml += f"<INIT><SRC>{device.source}</SRC></INIT>"
-            xml += f"<SVSET>{device.target_temperature}</SVSET>"
+            xml += _setpoint_tag(device)
         else:
             xml += f"<TA>{device.ta}</TA>"
             xml += f"<DIM>{device.dim}</DIM>"
             xml += f"<INIT><LOCALE>{device.locale}</LOCALE></INIT>"
-            xml += f"<SLS>{device.sl}</SLS>"
+            xml += _status_led_tag(device)
             xml += f"<SD>{device.sd}</SD>"
         device.ui_synced = True
         db.session.commit()
