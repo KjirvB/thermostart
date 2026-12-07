@@ -506,6 +506,7 @@ def api():
 
         if int(tsreq["csv"][0]) != device.target_temperature:
             device.target_temperature = int(tsreq["csv"][0])
+            db.session.commit()
             emit(
                 "target_temperature",
                 {"target_temperature": int(tsreq["csv"][0])},

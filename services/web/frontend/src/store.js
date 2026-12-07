@@ -168,14 +168,12 @@ export function getCurrentMode(state, now) {
 }
 
 // Computes the targetC implied by a source change, when the broadcast did not carry an explicit
-// target_temperature. PAUSE → predefined "pause" temp; STD_WEEK → current schedule block's preset.
-// Returns null when the caller should keep whatever targetC already is (e.g. MANUAL/SERVER).
+// target_temperature. STD_WEEK → current schedule block's preset.
+// Returns null when the caller should keep whatever targetC already is (e.g. MANUAL/SERVER/PAUSE).
+// PAUSE is not derived from the "pause" program: the firmware holds its own fixed setpoint while
+// paused and reports it as csv, which the server stores and emits as target_temperature.
 function computePresetTargetC(state, source) {
   const preds = state.predefinedTemperatures || {};
-  if (source === SRC_PAUSE) {
-    const t = preds.pause;
-    return t != null ? t / 10 : null;
-  }
   if (source === SRC_STD_WEEK) {
     const todayBlocks = state.week[nowDayIdx()] || [];
     const sl = nowSlot();

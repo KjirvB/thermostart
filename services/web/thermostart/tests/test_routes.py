@@ -1,3 +1,5 @@
+import time
+
 from thermostart import create_app
 
 
@@ -452,6 +454,45 @@ class TestPublicThermostatApi:
             assert device.source == Source.STD_WEEK.value
             assert device.ui_source == "api_pause_button"
             assert device.ui_synced is False
+
+    def _device_request(self, **params):
+        from urllib.parse import urlencode
+
+        from thermostart.ts.utils import encrypt_response
+
+        payload = encrypt_response(urlencode(params), "pwd").decode().upper()
+        return self.client.get("/api", query_string=f"x_dev1_{payload}")
+
+    def test_device_reported_setpoint_is_persisted(self):
+        """A changed csv from the thermostat must be committed, also when the
+        source does not change (e.g. the wall unit reports 5.0 C in PAUSE)."""
+        from thermostart import db
+        from thermostart.models import Device
+        from thermostart.ts.utils import Source
+
+        now = int(time.time())
+        with self.app.app_context():
+            device = db.session.get(Device, "dev1")
+            device.source = Source.PAUSE.value
+            device.ui_synced = True
+            device.cal_synced = True
+            device.hw = 1
+            device.outside_temperature_timestamp = now
+            db.session.commit()
+
+        response = self._device_request(
+            pv=204, src=Source.PAUSE.value, csv=50, hw=1, fw=30050046, ts=now
+        )
+        assert response.status_code == 200
+
+        with self.app.app_context():
+            device = db.session.get(Device, "dev1")
+            assert device.source == Source.PAUSE.value
+            assert device.target_temperature == 50
+
+        data = self.client.get("/thermostat/dev1").get_json()
+        assert data["source_name"] == "PAUSE"
+        assert data["target_temperature"] == 5.0
 
 
 class TestDeviceScheduleHelpers:
