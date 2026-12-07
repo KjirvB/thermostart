@@ -24,7 +24,11 @@ async function send(url, options) {
     throw new Error(`${options?.method || "GET"} ${url} → ${res.status} ${txt}`);
   }
   if (res.status === 204) return null;
-  return res.json();
+  // PUT /thermostat/<id>, /pause and /unpause answer plain text ("OK", "Nothing to update");
+  // only parse JSON when the server says it is JSON.
+  const type = res.headers.get("Content-Type") || "";
+  if (type.includes("application/json")) return res.json();
+  return res.text();
 }
 
 export function fetchModel() {

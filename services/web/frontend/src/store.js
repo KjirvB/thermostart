@@ -22,6 +22,9 @@ export const SRC_SERVER = 2;
 export const SRC_STD_WEEK = 3;
 export const SRC_EXCEPTION = 4;
 export const SRC_PAUSE = 5;
+// Range the server accepts for the Pause setpoint (tenths of °C); 5.0 is the firmware default.
+export const PAUSE_SETPOINT_MIN = 50;
+export const PAUSE_SETPOINT_MAX = 200;
 
 // ── conversion: standard_week (transitions) ⇄ week (per-day blocks of 15-min slots)
 
@@ -170,8 +173,9 @@ export function getCurrentMode(state, now) {
 // Computes the targetC implied by a source change, when the broadcast did not carry an explicit
 // target_temperature. STD_WEEK → current schedule block's preset.
 // Returns null when the caller should keep whatever targetC already is (e.g. MANUAL/SERVER/PAUSE).
-// PAUSE is not derived from the "pause" program: the firmware holds its own fixed setpoint while
-// paused and reports it as csv, which the server stores and emits as target_temperature.
+// PAUSE is not derived from the "pause" program: the firmware holds the Pause setpoint from
+// Settings (sent in the calendar) and reports it as csv, which the server stores and emits as
+// target_temperature.
 function computePresetTargetC(state, source) {
   const preds = state.predefinedTemperatures || {};
   if (source === SRC_STD_WEEK) {
@@ -212,6 +216,9 @@ const initialState = {
   oo: 0,
   log_opentherm: false,
   log_retention_days: 0,
+  // Held while paused (src=5): setpoint in tenths of °C, and hot water on/off
+  pauseSetpoint: 50,
+  pauseDhw: false,
   // OpenTherm raw fields (whatever /thermostatmodel returns)
   ot: {},
   dhwPrograms: {},
@@ -251,6 +258,8 @@ function reducer(state, action) {
         oo: m.oo ?? 0,
         log_opentherm: m.log_opentherm ?? false,
         log_retention_days: m.log_retention_days ?? 0,
+        pauseSetpoint: m.pause_setpoint ?? 50,
+        pauseDhw: !!m.pause_dhw,
         ot,
         dhwPrograms: m.dhw_programs || {},
       };
@@ -285,6 +294,7 @@ export function useStore() {
   const stateRef = useRef(state);
   stateRef.current = state;
   const predTempTimer = useRef(null);
+  const pauseTimer = useRef(null);
 
   // Initial hydrate (bootstrap or fetch)
   useEffect(() => {
@@ -338,6 +348,8 @@ export function useStore() {
           nextState.week = patch.week;
         }
         if (d.exceptions != null) patch.exceptions = d.exceptions;
+        if (d.pause_setpoint != null) patch.pauseSetpoint = d.pause_setpoint;
+        if (d.pause_dhw != null) patch.pauseDhw = !!d.pause_dhw;
         const otPatch = {};
         for (const [k, v] of Object.entries(d)) {
           if (k.startsWith("ot") || k.startsWith("parsed_ot")) otPatch[k] = v;
@@ -367,9 +379,9 @@ export function useStore() {
       }
     },
     async pause() {
-      const patch = { source: SRC_PAUSE };
-      const c = computePresetTargetC(stateRef.current, SRC_PAUSE);
-      if (c != null) patch.targetC = c;
+      // Show the Pause setpoint right away; the thermostat's reported csv
+      // (target_temperature from the server) replaces it on its next poll.
+      const patch = { source: SRC_PAUSE, targetC: stateRef.current.pauseSetpoint / 10 };
       dispatch({ type: "patch", patch });
       try { await pauseDevice(); } catch (e) { console.error(e); }
     },
@@ -433,6 +445,27 @@ export function useStore() {
           console.error(e);
         }
       }, 600);
+    },
+    // Pause setpoint in tenths of °C. Debounced: every change sends the thermostat a new calendar.
+    setPauseSetpoint(tenths) {
+      const next = Math.max(PAUSE_SETPOINT_MIN, Math.min(PAUSE_SETPOINT_MAX, Math.round(tenths)));
+      dispatch({ type: "patch", patch: { pauseSetpoint: next } });
+      clearTimeout(pauseTimer.current);
+      pauseTimer.current = setTimeout(async () => {
+        try {
+          await putThermostat({ pause_setpoint: stateRef.current.pauseSetpoint / 10 });
+        } catch (e) {
+          console.error(e);
+        }
+      }, 800);
+    },
+    async setPauseDhw(on) {
+      dispatch({ type: "patch", patch: { pauseDhw: !!on } });
+      try {
+        await putThermostat({ pause_dhw: !!on });
+      } catch (e) {
+        console.error(e);
+      }
     },
     async setDhwPrograms(programs) {
       dispatch({ type: "patch", patch: { dhwPrograms: programs } });

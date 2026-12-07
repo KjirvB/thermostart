@@ -27,6 +27,21 @@ class StatusLed(Enum):
     ENABLED = 2
 
 
+# Setpoint the thermostat holds in Pause mode (src=5), in tenths of a degree C.
+# The firmware stores it from the "b" record in <CAL> (see _calendar_payload);
+# without that record it falls back to 5.0 C, so 50 keeps the old behaviour.
+PAUSE_SETPOINT_DEFAULT = 50
+PAUSE_SETPOINT_MIN = 50
+PAUSE_SETPOINT_MAX = 200
+
+
+def clamp_pause_setpoint(tenths):
+    """Return a valid Pause setpoint in tenths of a degree C (50..200)."""
+    if tenths is None:
+        return PAUSE_SETPOINT_DEFAULT
+    return max(PAUSE_SETPOINT_MIN, min(PAUSE_SETPOINT_MAX, int(round(tenths))))
+
+
 TS_MASTER_KEY = "MR1FGUGSq0YLnZpI2kjABw=="
 
 FIRMWARE_VERSIONS = [

@@ -4,6 +4,7 @@ import { DayClock, RibbonEditor, BlockEditDialog } from "./Schedule.jsx";
 import { PROGRAMS, slotToHHMM, nowDayIdx, nowSlot } from "../constants.js";
 import {
   SRC_MANUAL, SRC_PAUSE, SRC_SERVER, SRC_STD_WEEK, SRC_EXCEPTION,
+  PAUSE_SETPOINT_MIN, PAUSE_SETPOINT_MAX,
   excArrToDate, getCurrentMode, getTodayExceptionSegments,
 } from "../store.js";
 import { downloadFirmware, fetchHistory } from "../api.js";
@@ -243,9 +244,27 @@ function ProgramDefaults({ state, actions, t }) {
   const pause = PROGRAMS.pause;
   const rowCls = "pgm-row" + (showDhw ? " pgm-has-dhw" : "");
 
+  // Hot-water mode for one program: energy saving (0) or keep hot water ready (1).
+  function DhwSeg({ k }) {
+    const dhwOn = state.dhwPrograms[k] === 1;
+    return (
+      <div className="pgm-dhw">
+        <div className="seg dhw-seg">
+          <button className={!dhwOn ? "on" : ""}
+                  onClick={() => actions.setDhwPrograms({ ...state.dhwPrograms, [k]: 0 })}>
+            <span className="pgm-btn-inner"><IcoDroplet />{t("schedule.dhw.saving")}</span>
+          </button>
+          <button className={dhwOn ? "on" : ""}
+                  onClick={() => actions.setDhwPrograms({ ...state.dhwPrograms, [k]: 1 })}>
+            <span className="pgm-btn-inner"><IcoPot />{t("schedule.dhw.maintain")}</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   function PgmRow({ p }) {
     const tenths = state.predefinedTemperatures[p.key] ?? p.temp;
-    const dhwOn = state.dhwPrograms[p.key] === 1;
     const bump = (d) => actions.setPredefinedTemperature(p.key, Math.max(50, Math.min(300, tenths + d)));
 
     return (
@@ -261,20 +280,7 @@ function ProgramDefaults({ state, actions, t }) {
             <button onClick={() => bump(+5)}>+</button>
           </div>
         </div>
-        {showDhw && (
-          <div className="pgm-dhw">
-            <div className="seg dhw-seg">
-              <button className={!dhwOn ? "on" : ""}
-                      onClick={() => actions.setDhwPrograms({ ...state.dhwPrograms, [p.key]: 0 })}>
-                <span className="pgm-btn-inner"><IcoDroplet />{t("schedule.dhw.saving")}</span>
-              </button>
-              <button className={dhwOn ? "on" : ""}
-                      onClick={() => actions.setDhwPrograms({ ...state.dhwPrograms, [p.key]: 1 })}>
-                <span className="pgm-btn-inner"><IcoPot />{t("schedule.dhw.maintain")}</span>
-              </button>
-            </div>
-          </div>
-        )}
+        {showDhw && <DhwSeg k={p.key} />}
       </div>
     );
   }
@@ -294,7 +300,7 @@ function ProgramDefaults({ state, actions, t }) {
         </div>
 
         <div className="pgm-base">
-          <div className="pgm-base-row">
+          <div className={"pgm-base-row" + (showDhw ? " pgm-has-dhw" : "")}>
             <div className="pgm-name">
               <span className="sw" style={{ background: pause.color }}></span>
               {t(pause.tk)}
@@ -306,6 +312,7 @@ function ProgramDefaults({ state, actions, t }) {
                 <button onClick={() => bumpPause(+5)}>+</button>
               </div>
             </div>
+            {showDhw && <DhwSeg k={pause.key} />}
           </div>
           <p className="pgm-base-note">{t("schedule.base_temp.note")}</p>
         </div>
@@ -434,7 +441,7 @@ export function Overview({ state, actions, t, onGoSchedule, onGoExceptions }) {
 
         <div className="dial-hint">
           {paused ? (
-            <>{t("overview.hint.paused")} <button className="link" onClick={() => actions.unpause()}>{t("overview.hint.paused_link")}</button>.</>
+            <>{t("overview.hint.paused", { temp: state.targetC.toFixed(1) })} <button className="link" onClick={() => actions.unpause()}>{t("overview.hint.paused_link")}</button>.</>
           ) : manual ? (
             <>{t("overview.hint.manual")} <button className="link" onClick={() => actions.unpause()}>{t("overview.hint.manual_link")}</button>.</>
           ) : isException ? (
@@ -924,6 +931,31 @@ export function Settings({ state, actions, t, themeMode, setThemeMode }) {
             <button onClick={() => actions.bumpCalib(-5)}>−</button>
             <span className="v">{state.ta >= 0 ? "+" : ""}{(state.ta / 10).toFixed(1)}°</span>
             <button onClick={() => actions.bumpCalib(5)}>+</button>
+          </div>
+        </div>
+
+        <div className="setting">
+          <div>
+            <div className="label">{t("settings.pause_setpoint")}</div>
+            <div className="desc">{t("settings.pause_setpoint.desc")}</div>
+          </div>
+          <div className="stepper">
+            <button onClick={() => actions.setPauseSetpoint(state.pauseSetpoint - 5)}
+                    disabled={state.pauseSetpoint <= PAUSE_SETPOINT_MIN}>−</button>
+            <span className="v">{(state.pauseSetpoint / 10).toFixed(1)}°</span>
+            <button onClick={() => actions.setPauseSetpoint(state.pauseSetpoint + 5)}
+                    disabled={state.pauseSetpoint >= PAUSE_SETPOINT_MAX}>+</button>
+          </div>
+        </div>
+
+        <div className="setting">
+          <div>
+            <div className="label">{t("settings.pause_dhw")}</div>
+            <div className="desc">{t("settings.pause_dhw.desc")}</div>
+          </div>
+          <div className="seg">
+            <button className={state.pauseDhw ? "on" : ""} onClick={() => actions.setPauseDhw(true)}>{t("settings.pause.on")}</button>
+            <button className={!state.pauseDhw ? "on" : ""} onClick={() => actions.setPauseDhw(false)}>{t("settings.pause.off")}</button>
           </div>
         </div>
 

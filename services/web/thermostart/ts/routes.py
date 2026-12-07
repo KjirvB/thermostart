@@ -16,6 +16,7 @@ from thermostart.models import Device, DeviceMessage, Location, ParsedMessage
 
 from .utils import (
     Source,
+    clamp_pause_setpoint,
     decrypt_request,
     encrypt_response,
     firmware_upgrade_needed,
@@ -140,7 +141,29 @@ def _dhw_mode_for_preset(device, preset):
         return 0
 
 
+def _pause_record(device):
+    """The <CAL> "b" record: setpoint (3 digits, tenths of C) and hot water (1 digit).
+
+    The firmware writes this to its calendar storage on every <CAL> and uses it
+    while paused (src=5). A <CAL> without it resets Pause to 5.0 C. The firmware
+    always skips 5 characters after the "b", so the record must be exactly
+    "b" + 4 digits.
+    """
+    return "b{:03d}{:01d}".format(
+        clamp_pause_setpoint(device.pause_setpoint), 1 if device.pause_dhw else 0
+    )
+
+
 def _calendar_payload(device):
+    """Week blocks ("s"), exceptions ("x") and exactly one pause record ("b").
+
+    The "b" record goes last; this position was tested live on hw4 firmware
+    30040144. The firmware skips the "X" after each exception as unknown input.
+    """
+    return _schedule_payload(device) + _pause_record(device)
+
+
+def _schedule_payload(device):
     std_week = ""
     for block in device.standard_week:
         preset = block["temperature"]
@@ -564,6 +587,10 @@ def thermostat(device_id):
             "schedule_preset": schedule_preset,
             "ui_source": device.ui_source,
             "firmware": device.fw,
+            "pause_setpoint": _tenths_to_celsius(
+                clamp_pause_setpoint(device.pause_setpoint)
+            ),
+            "pause_dhw": bool(device.pause_dhw),
             "ts_server_version": Config.TS_SERVER_VERSION,
             "ot": _opentherm_payload(
                 device, include_raw=not _arg_is_true("excludeOpenThermRaw")
@@ -580,6 +607,25 @@ def thermostat(device_id):
     data = request.get_json(silent=True) or {}
     changed = False
     cal_changed = False
+
+    # Validate the Pause settings before changing anything else.
+    pause_setpoint = device.pause_setpoint
+    pause_dhw = bool(device.pause_dhw)
+    if "pause_setpoint" in data:
+        try:
+            pause_setpoint = clamp_pause_setpoint(float(data["pause_setpoint"]) * 10)
+        except (TypeError, ValueError, OverflowError):
+            return Response(response="invalid pause_setpoint", status=400)
+    if "pause_dhw" in data:
+        if data["pause_dhw"] not in (True, False, 0, 1):
+            return Response(response="invalid pause_dhw", status=400)
+        pause_dhw = bool(data["pause_dhw"])
+    # Only push a new calendar when the value really changes: every <CAL>
+    # makes the thermostat erase and rewrite its calendar storage.
+    pause_changed = (pause_setpoint, pause_dhw) != (
+        device.pause_setpoint,
+        bool(device.pause_dhw),
+    )
 
     if "target_temperature" in data:
         device.target_temperature = int(round(float(data["target_temperature"]) * 10))
@@ -606,12 +652,24 @@ def thermostat(device_id):
         device.outside_temperature = int(round(float(data["outside_temperature"]) * 10))
         changed = True
 
-    if changed:
-        device.ui_synced = False
+    if pause_changed:
+        device.pause_setpoint = pause_setpoint
+        device.pause_dhw = pause_dhw
+        # Only the calendar carries the Pause setting. Leave ui_synced alone:
+        # a UI resync can re-send an old <PAUSE>0</PAUSE> or <SVSET> and so
+        # take the thermostat out of Pause.
+        device.cal_synced = False
+
+    if changed or pause_changed:
+        if changed:
+            device.ui_synced = False
         if cal_changed:
             device.cal_synced = False
         db.session.commit()
         broadcast = {}
+        if pause_changed:
+            broadcast["pause_setpoint"] = device.pause_setpoint
+            broadcast["pause_dhw"] = bool(device.pause_dhw)
         if "target_temperature" in data:
             broadcast["target_temperature"] = device.target_temperature
             broadcast["source"] = device.source
