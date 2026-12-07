@@ -1217,6 +1217,7 @@ input:focus { outline: 0; border-color: var(--ember); }
   display: flex;
   align-items: center;
   gap: 10px;
+  white-space: nowrap;
   font-family: var(--font-display);
   font-size: 15px;
   font-weight: 500;
@@ -1243,6 +1244,9 @@ input:focus { outline: 0; border-color: var(--ember); }
   grid-template-columns: 1fr auto;
   column-gap: 20px;
   align-items: center;
+}
+.pgm-base-row.pgm-has-dhw {
+  grid-template-columns: 1fr auto auto;
 }
 .pgm-base-note {
   margin: 6px 0 0;
@@ -1275,9 +1279,16 @@ input:focus { outline: 0; border-color: var(--ember); }
   gap: 4px;
 }
 
-/* Mobile: name+temp on top row, DHW full-width below */
-@media (max-width: 720px) {
-  .pgm-row.pgm-has-dhw {
+/* Name+temp on top row, DHW full-width below, whenever the card is too narrow for one row
+   (the longest name, "Vorstbescherming", needs about 720px). Sized by the card, not the
+   viewport, so all rows line up on desktop too. */
+.pgm-table,
+.pgm-base {
+  container-type: inline-size;
+}
+@container (max-width: 720px) {
+  .pgm-row.pgm-has-dhw,
+  .pgm-base-row.pgm-has-dhw {
     grid-template-columns: 1fr auto;
     grid-template-areas: "name temp" "dhw dhw";
     row-gap: 10px;
