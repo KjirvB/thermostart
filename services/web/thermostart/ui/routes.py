@@ -20,6 +20,7 @@ from sqlalchemy import Integer, func
 from thermostart import db
 from thermostart.models import Device, Location, ParsedMessage  # noqa: F401
 from thermostart.ts.utils import (
+    clamp_pause_setpoint,
     get_firmware,
     get_firmware_name,
     interpret_status,
@@ -69,6 +70,8 @@ def _build_thermostat_payload(device):
         sl=device.sl,
         sd=device.sd,
         dhw_programs=device.dhw_programs,
+        pause_setpoint=clamp_pause_setpoint(device.pause_setpoint),
+        pause_dhw=bool(device.pause_dhw),
         fw=device.fw,
         hw=device.hw,
         utc_offset=device.utc_offset_in_seconds() / 3600,

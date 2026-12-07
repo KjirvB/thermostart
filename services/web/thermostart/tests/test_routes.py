@@ -432,7 +432,7 @@ class TestPublicThermostatApi:
 
         assert "s106301801" in payload
         assert "s208001500" in payload
-        assert payload.endswith("2151X")
+        assert payload.endswith("2151Xb0500")
 
     def test_pause_and_unpause(self):
         from thermostart import db

@@ -9,7 +9,7 @@ from sqlalchemy.sql import func
 
 from thermostart import db, login_manager
 from thermostart.config import Config
-from thermostart.ts.utils import Display, Source, StatusLed
+from thermostart.ts.utils import PAUSE_SETPOINT_DEFAULT, Display, Source, StatusLed
 
 
 class DhwProgramsDict(MutableDict):
@@ -114,6 +114,17 @@ class Device(UserMixin, db.Model):
     )
     dhw_programs = db.Column(
         DhwProgramsDict.as_mutable(JSON), default=get_default_dhw_programs
+    )
+    # Setpoint held in Pause mode (src=5), tenths of a degree C, plus hot water on/off.
+    # Kept out of predefined_temperatures: every key there is shown as a schedule program.
+    pause_setpoint = db.Column(
+        db.Integer,
+        nullable=False,
+        default=PAUSE_SETPOINT_DEFAULT,
+        server_default=str(PAUSE_SETPOINT_DEFAULT),
+    )
+    pause_dhw = db.Column(
+        db.Boolean, nullable=False, default=False, server_default=db.false()
     )
     ta = db.Column(db.Integer, default=0)  # no temperature adjustment
     dim = db.Column(db.Integer, default=100)  # leds on 100%
