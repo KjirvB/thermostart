@@ -435,7 +435,7 @@ export function Overview({ state, actions, t, onGoSchedule, onGoExceptions }) {
 
         <div className="dial-hint">
           {paused ? (
-            <>{t("overview.hint.paused")} <button className="link" onClick={() => actions.unpause()}>{t("overview.hint.paused_link")}</button>.</>
+            <>{t("overview.hint.paused", { temp: state.targetC.toFixed(1) })} <button className="link" onClick={() => actions.unpause()}>{t("overview.hint.paused_link")}</button>.</>
           ) : manual ? (
             <>{t("overview.hint.manual")} <button className="link" onClick={() => actions.unpause()}>{t("overview.hint.manual_link")}</button>.</>
           ) : isException ? (

@@ -1,9 +1,9 @@
 export const PROGRAMS = {
   home:        { key: "home",        tk: "program.home",       label: "Home",        temp: 210, color: "var(--p-home)" },
-  not_home:    { key: "not_home",    tk: "program.away",       label: "Away",        temp: 165, color: "var(--p-not_home)" },
+  not_home:    { key: "not_home",    tk: "program.not_home",   label: "Not home",    temp: 165, color: "var(--p-not_home)" },
   comfort:     { key: "comfort",     tk: "program.comfort",    label: "Comfort",     temp: 225, color: "var(--p-comfort)" },
   anti_freeze: { key: "anti_freeze", tk: "program.antifreeze", label: "Anti-freeze", temp: 70,  color: "var(--p-anti_freeze)" },
-  pause:       { key: "pause",       tk: "program.pause",      label: "Pause",       temp: 130, color: "var(--p-pause)" },
+  pause:       { key: "pause",       tk: "program.pause",      label: "Base",        temp: 130, color: "var(--p-pause)" },
 };
 
 export const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

@@ -379,9 +379,9 @@ export function useStore() {
       }
     },
     async pause() {
-      const patch = { source: SRC_PAUSE };
-      const c = computePresetTargetC(stateRef.current, SRC_PAUSE);
-      if (c != null) patch.targetC = c;
+      // Show the Pause setpoint right away; the thermostat's reported csv
+      // (target_temperature from the server) replaces it on its next poll.
+      const patch = { source: SRC_PAUSE, targetC: stateRef.current.pauseSetpoint / 10 };
       dispatch({ type: "patch", patch });
       try { await pauseDevice(); } catch (e) { console.error(e); }
     },
