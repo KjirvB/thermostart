@@ -141,7 +141,7 @@ export default {
   "Hot water": "Warm water",
   "Holds until you change it": "Blijft tot je het wijzigt",
   "Holds for {left}, until {time}": "Blijft nog {left}, tot {time}",
-  "Set from the app or Home Assistant": "Ingesteld via de app of Home Assistant",
+  "Set by hand": "Handmatig ingesteld",
   "Overrides the agenda exception {name}": "Overschrijft de agenda-uitzondering {name}",
   "Set on the wall unit": "Ingesteld op de thermostaat",
   "Agenda exception": "Agenda-uitzondering",

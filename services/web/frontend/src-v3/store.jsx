@@ -8,7 +8,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { io } from "socket.io-client";
 import { api, INITIAL_MODEL } from "./api.js";
 import { langFromLocale, setLang, t } from "./i18n.js";
-import { localNow, SOURCE } from "./schedule.js";
+import { localNow, scheduledAt, SOURCE } from "./schedule.js";
 
 const Ctx = createContext(null);
 
@@ -153,16 +153,31 @@ export function StoreProvider({ children }) {
           () => api.put({ target_temperature: celsius })
         ),
 
+      // Show the new state at once; the thermostat confirms at its next
+      // check-in (every few seconds).
       pause: () =>
         mutate(
-          (m) => ({ source: SOURCE.PAUSE, live: m.live ? { ...m.live, hold: null } : m.live }),
+          (m) => ({
+            source: SOURCE.PAUSE,
+            target_temperature: m.pause_setpoint ?? m.target_temperature,
+            live: m.live ? { ...m.live, hold: null } : m.live,
+          }),
           () => api.pause()
         ),
 
       // Back to the schedule (ends a pause, an app or wall-unit change, a hold).
       resume: () =>
         mutate(
-          (m) => ({ source: SOURCE.WEEK, live: m.live ? { ...m.live, hold: null } : m.live }),
+          (m) => {
+            const nowMs = localNow(m.location?.timezone);
+            const scheduled = scheduledAt(m, nowMs);
+            const tenths = m.predefined_temperatures?.[scheduled.key];
+            return {
+              source: scheduled.exception ? SOURCE.EXCEPTION : SOURCE.WEEK,
+              target_temperature: tenths ?? m.target_temperature,
+              live: m.live ? { ...m.live, hold: null } : m.live,
+            };
+          },
           () => api.unpause()
         ),
 

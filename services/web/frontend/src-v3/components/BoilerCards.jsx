@@ -377,7 +377,24 @@ function detail(model, id) {
 }
 
 export function BoilerDetails({ model }) {
-  const [open, setOpen] = useState(true);
+  // Closed by default; your choice is remembered on this device.
+  const [open, setOpenState] = useState(() => {
+    try {
+      return localStorage.getItem("ts.v3.boilerDetails") === "open";
+    } catch {
+      return false;
+    }
+  });
+  const setOpen = (update) =>
+    setOpenState((o) => {
+      const next = typeof update === "function" ? update(o) : update;
+      try {
+        localStorage.setItem("ts.v3.boilerDetails", next ? "open" : "closed");
+      } catch {
+        /* private mode: just for this visit */
+      }
+      return next;
+    });
   return (
     <section style={{ margin: "12px 16px 0", background: "var(--bFFFFFF, #FFFFFF)", borderRadius: 20 }}>
       <button

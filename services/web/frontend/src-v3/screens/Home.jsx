@@ -208,13 +208,13 @@ function modeCard({ model, now, mode, nc, hold, tz, pauseTemp, target }) {
       else if (hold?.kind === "hours") {
         detail = t("Holds for {left}, until {time}", { left: duration((hold.until - now) / 60000), time: atLabel(hold.until, now) });
       }
-      return { dot: DARK, bg: WHITE, title: t("Set from the app or Home Assistant"), detail };
+      return { dot: DARK, bg: WHITE, title: t("Set by hand"), detail };
     }
     case "appException":
       return {
         dot: DARK,
         bg: AGENDA_BG,
-        title: t("Set from the app or Home Assistant"),
+        title: t("Set by hand"),
         detail: t("Overrides the agenda exception {name}", { name: exceptionName(e) }),
         link: t("Agenda"),
         href: "#/agenda",
@@ -396,8 +396,8 @@ export default function Home({ theme }) {
   const tz = model.location?.timezone;
   const xmas = theme === "christmas";
   const live = model.live || {};
-  const mode = homeMode(model, now);
-  const paused = mode.kind === "paused";
+  const baseMode = homeMode(model, now);
+  const paused = baseMode.kind === "paused";
   const [shakes, setShakes] = useState(0);
   const [sliderFocus, setSliderFocus] = useState(false);
 
@@ -407,6 +407,15 @@ export default function Home({ theme }) {
   const pause = useEditedValue(tenthsToC(model.pause_setpoint) ?? 16, (v) =>
     Math.round(v * 10) !== model.pause_setpoint ? actions.savePause({ setpoint: v }).catch(() => {}) : undefined
   );
+
+  // A change still being made (dragged, or waiting for the send delay) already
+  // counts as a manual change, so the hold choices and "Back to schedule" show
+  // at once instead of after the save.
+  const editing = !paused && Math.round(target.value * 10) !== model.target_temperature;
+  const mode =
+    editing && baseMode.kind !== "app" && baseMode.kind !== "appException"
+      ? { ...baseMode, kind: baseMode.exception ? "appException" : "app" }
+      : baseMode;
 
   const room = tenthsToC(model.room_temperature);
   const shown = paused ? pause.value : target.value;

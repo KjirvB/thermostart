@@ -818,3 +818,24 @@ class TestAutologinNext:
         assert response.headers["Location"].endswith("/ui")
         with app.app_context():
             db.drop_all()
+
+
+class TestPauseResumeShowAtOnce(Base):
+    def test_pause_shows_the_pause_temperature(self):
+        self._set(pause_setpoint=165, target_temperature=200, source=2)
+        self.client.post("/thermostat/dev1/pause")
+        assert self._get("source", "target_temperature") == (5, 165)
+
+    def test_back_to_schedule_shows_the_scheduled_temperature(self, monkeypatch):
+        from thermostart.models import Device
+
+        self._set(target_temperature=210, source=2)
+        monkeypatch.setattr(
+            Device, "get_std_week_predefined_label", lambda self, now: "pause"
+        )
+        self.client.post("/thermostat/dev1/unpause")
+        assert self._get("source", "target_temperature") == (3, 160)
+        # the reply still only switches the source; no setpoint is sent
+        reply = self._poll(src=2, csv=210, sv=210)
+        assert "<PAUSE>0</PAUSE><INIT><SRC>3</SRC></INIT>" in reply
+        assert "<SVSET>" not in reply
