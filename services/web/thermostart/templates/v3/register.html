@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Register · Thermostart</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    // The theme the v3 app last used (it stores it on every start). Before the
+    // app has run: its defaults, Christmas in December, else the system's choice.
+    (function () {
+      try {
+        var theme = localStorage.getItem("ts.v3.theme");
+        if (!theme) {
+          if (new Date().getMonth() === 11) theme = "christmas";
+          else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) theme = "dark";
+        }
+        if (theme === "dark" || theme === "christmas") {
+          document.documentElement.setAttribute("data-theme", theme);
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", theme === "dark" ? "#191B21" : "#15372A");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* Palettes: the same as src-v3/theme.css. */
+    :root[data-theme="dark"] {
+      --bF3F4F7:#0E0F12;
+      --bFFFFFF:#191B21;
+      --b17181C:#474C59;
+      --bE4E6EC:#0A0B0D;
+      --bE1E4EA:#2A2D35;
+      --bECEEF3:#23262D;
+      --bD6D9E0:#353945;
+      --bE6E8EE:#23262D;
+      --bFFE6D4:#2E1D13;
+      --bFFE1CC:#40281A;
+      --bE3DEFC:#28244A;
+      --bFFF0B8:#3D340F;
+      --bFFF7D6:#332C11;
+      --bCDEFEA:#123632;
+      --bDCE8FD:#19273F;
+      --bFDE7E7:#3F1A1A;
+      --bD3F2E4:#143426;
+      --bFFF1E8:#2E1D13;
+      --bEEF3FD:#18233A;
+      --t17181C:#EDEEF1;
+      --t3A3F4B:#C3C8D1;
+      --t5E6472:#9CA3AF;
+      --t0F5132:#8FE3BB;
+      --t8A1C1C:#FFB4B4;
+      --tB13A0A:#FFA270;
+      --tB42318:#FF8A80;
+      --tC2410C:#FFA270;
+      --t5B21B6:#C4B5FD;
+      --lD6D9E0:#353945;
+      --lECEEF3:#23262D;
+      --lE1E4EA:#23262D;
+      --l17181C:#EDEEF1;
+      --lC2410C:#FFA270;
+      --sfECEEF3:#23262D;
+      --sf17181C:#EDEEF1;
+      --sf3A3F4B:#C3C8D1;
+      --sf5E6472:#9CA3AF;
+      --sfFFE1CC:#40281A;
+      --ss17181C:#EDEEF1;
+      --ss5E6472:#9CA3AF;
+      --ssECEEF3:#23262D;
+      --ssC2410C:#FFA270;
+      --link:#FFA270;
+      --linkh:#FFC2A0;
+      color-scheme:dark;
+    }
+    :root[data-theme="christmas"] {
+      --bF3F4F7:#0B2219;
+      --bFFFFFF:#15372A;
+      --b17181C:#C8303A;
+      --bE4E6EC:#08190F;
+      --bE1E4EA:#24493A;
+      --bECEEF3:#1E4536;
+      --bD6D9E0:#2E5646;
+      --bE6E8EE:#1E4536;
+      --bFFE6D4:#4A1E22;
+      --bFFE1CC:#5A3322;
+      --bE3DEFC:#2C2F55;
+      --bFFF0B8:#4D4313;
+      --bFFF7D6:#45391A;
+      --bCDEFEA:#17443A;
+      --bDCE8FD:#1D3350;
+      --bFDE7E7:#5A1E22;
+      --bD3F2E4:#1D4A33;
+      --bFFF1E8:#4A2A1E;
+      --bEEF3FD:#1C3048;
+      --t17181C:#F6F2E9;
+      --t3A3F4B:#CFE0D4;
+      --t5E6472:#A9C4B3;
+      --t0F5132:#A7F0C9;
+      --t8A1C1C:#FFC2C2;
+      --tB13A0A:#F2C14E;
+      --tB42318:#FF8A80;
+      --tC2410C:#F2C14E;
+      --t5B21B6:#C4B5FD;
+      --lD6D9E0:#2E5646;
+      --lECEEF3:#1E4536;
+      --lE1E4EA:#1E4536;
+      --l17181C:#F2C14E;
+      --lC2410C:#F2C14E;
+      --sfECEEF3:#24493A;
+      --sf17181C:#F6F2E9;
+      --sf3A3F4B:#CFE0D4;
+      --sf5E6472:#A9C4B3;
+      --sfFFE1CC:#5A3322;
+      --ss17181C:#F6F2E9;
+      --ss5E6472:#A9C4B3;
+      --ssECEEF3:#1E4536;
+      --ssC2410C:#F2C14E;
+      --link:#F2C14E;
+      --linkh:#F8D98A;
+      color-scheme:dark;
+    }
+
+    :root { --page: #E9EBF0; color-scheme: light; }
+    :root[data-theme="dark"] { --page: #050608; }
+    :root[data-theme="christmas"] { --page: #06130D; }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--page);
+      font-family: Inter, system-ui, sans-serif;
+      color: var(--t17181C, #17181C);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--link, #C2410C); }
+    a:hover { color: var(--linkh, #9A3412); }
+    button, input, select { font-family: inherit; }
+    :focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; }
+
+    .page {
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: calc(28px + env(safe-area-inset-top, 0px)) 24px calc(30px + env(safe-area-inset-bottom, 0px));
+      background: var(--bFFFFFF, #FFFFFF);
+      display: flex;
+      flex-direction: column;
+    }
+    .back {
+      align-self: flex-start;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      font-size: 15px;
+      font-weight: 500;
+      text-decoration: none;
+    }
+    h1 { margin: 4px 0 0; font-family: Sora, Inter, sans-serif; font-size: 26px; font-weight: 600; }
+    .lead { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--t5E6472, #5E6472); }
+    form { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; }
+    label { display: block; font-size: 13px; color: var(--t3A3F4B, #3A3F4B); }
+    input[type="text"], input[type="password"], select {
+      margin-top: 6px;
+      display: block;
+      width: 100%;
+      height: 50px;
+      padding: 0 14px;
+      border-radius: 14px;
+      border: 1px solid var(--lD6D9E0, #D6D9E0);
+      background: var(--bF3F4F7, #F3F4F7);
+      font-size: 16px;
+      color: var(--t17181C, #17181C);
+    }
+    select { padding: 0 10px; font-size: 15px; }
+    input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid #B42318; }
+    .field-error { display: block; margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--tB42318, #B42318); }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .key-note {
+      margin: 0;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--bFFF0B8, #FFF0B8);
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--t3A3F4B, #3A3F4B);
+    }
+    .key-note b { color: var(--t17181C, #17181C); }
+    .note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--t5E6472, #5E6472); }
+    .alert {
+      margin: 0;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      background: var(--bFDE7E7, #FDE7E7);
+      color: var(--t8A1C1C, #8A1C1C);
+    }
+    .alert.ok { background: var(--bD3F2E4, #D3F2E4); color: var(--t0F5132, #0F5132); }
+    .submit {
+      margin-top: auto;
+      height: 54px;
+      border-radius: 16px;
+      border: none;
+      background: var(--b17181C, #17181C);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .spacer { min-height: 24px; flex: 0 0 auto; }
+  </style>
+</head>
+<body>
+  {% set flashes = get_flashed_messages(with_categories=true) %}
+  {% set id_errors = form.hardware_id.errors %}
+  {% set pw_errors = form.password.errors %}
+  {% set confirm_errors = form.confirm_password.errors %}
+  {% set country_errors = form.country.errors %}
+  {% set city_errors = form.city.errors %}
+  <main class="page">
+    <a class="back" href="{{ url_for('auth.login_page', ui='v3') }}">← Sign in</a>
+    <h1>Register your thermostat</h1>
+    <p class="lead">One account per thermostat. Everyone at home signs in with it.</p>
+
+    <form id="reg" method="post" action="" novalidate>
+      {{ form.hidden_tag() }}
+      {% for category, message in flashes if category in ("danger", "success") %}
+      <p class="alert{% if category == 'success' %} ok{% endif %}" role="{% if category == 'danger' %}alert{% else %}status{% endif %}">{{ message }}</p>
+      {% endfor %}
+      {% if form.errors.get('csrf_token') %}
+      <p class="alert" role="alert">This page was open too long. Please try again.</p>
+      {% endif %}
+
+      <div>
+        <label for="hardware_id">Thermostat ID</label>
+        <input id="hardware_id" name="hardware_id" type="text" value="{{ form.hardware_id.data or '' }}"
+               maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false"
+               placeholder="e.g. AABB1234" required
+               aria-invalid="{{ 'true' if id_errors else 'false' }}"
+               {% if id_errors %}aria-describedby="hardware_id-error"{% endif %}>
+        {% if id_errors %}
+        <span id="hardware_id-error" class="field-error">
+          {%- if 'taken' in (id_errors|join(' ')) -%}
+          That thermostat ID is already registered.
+          {%- elif form.hardware_id.data -%}
+          A thermostat ID has at most 20 characters.
+          {%- else -%}
+          Enter the thermostat's ID.
+          {%- endif -%}
+        </span>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" required
+               aria-invalid="{{ 'true' if pw_errors else 'false' }}"
+               aria-describedby="{% if pw_errors %}password-error {% endif %}key-note">
+        {% if pw_errors %}
+        <span id="password-error" class="field-error">Enter the thermostat's password.</span>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="confirm_password">Password again</label>
+        <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required
+               aria-invalid="{{ 'true' if confirm_errors else 'false' }}"
+               {% if confirm_errors %}aria-describedby="confirm_password-error"{% endif %}>
+        {% if confirm_errors %}
+        <span id="confirm_password-error" class="field-error">
+          {%- if form.confirm_password.data -%}
+          The passwords don't match.
+          {%- else -%}
+          Type the password again.
+          {%- endif -%}
+        </span>
+        {% endif %}
+      </div>
+
+      <p id="key-note" class="key-note"><b>Use the thermostat's own password.</b> The thermostat locks its messages with it, so a different one here means it can't reach the server.</p>
+
+      <div class="pair">
+        <div>
+          <label for="country">Country</label>
+          <select id="country" name="country" autocomplete="country-name"
+                  aria-invalid="{{ 'true' if country_errors else 'false' }}"
+                  {% if country_errors %}aria-describedby="country-error"{% endif %}>
+            {% for choice in form.country.iter_choices() %}
+            <option value="{{ choice[0] }}"{% if choice[2] %} selected{% endif %}>
+              {%- if choice[0] == form.country.blank_value %}Choose a country{% else %}{{ choice[1] }}{% endif -%}
+            </option>
+            {% endfor %}
+          </select>
+          {% if country_errors %}
+          <span id="country-error" class="field-error">Choose a country.</span>
+          {% endif %}
+        </div>
+        <div>
+          <label for="city">City</label>
+          {# Always keeps the blank option: the server reads request.form["city"]. #}
+          <select id="city" name="city" autocomplete="off"
+                  aria-invalid="{{ 'true' if city_errors else 'false' }}"
+                  {% if city_errors %}aria-describedby="city-error"{% endif %}>
+            {% for choice in form.city.iter_choices() %}
+            <option value="{{ choice[0] }}"{% if choice[2] %} selected{% endif %}>
+              {%- if choice[0] == form.city.blank_value %}Choose a city{% else %}{{ choice[1] }}{% endif -%}
+            </option>
+            {% endfor %}
+          </select>
+          {% if city_errors %}
+          <span id="city-error" class="field-error">Choose a city.</span>
+          {% endif %}
+        </div>
+      </div>
+      <p class="note">Your city sets the thermostat's clock and the outside temperature.</p>
+    </form>
+
+    <div class="spacer"></div>
+    <button type="submit" form="reg" class="submit">Register</button>
+  </main>
+
+  <script>
+    // The cities of the chosen country, as the classic page loads them
+    // (POST /account-cities). Keeps the chosen city when it is in the list.
+    (function () {
+      var country = document.getElementById("country");
+      var city = document.getElementById("city");
+      var url = {{ url_for('auth.cities')|tojson }};
+      var countryBlank = {{ form.country.blank_value|tojson }};
+      var cityBlank = {{ form.city.blank_value|tojson }};
+      var request = 0;
+
+      function fill(rows, keep) {
+        while (city.firstChild) city.removeChild(city.firstChild);
+        var blank = document.createElement("option");
+        blank.value = cityBlank;
+        blank.textContent = "Choose a city";
+        city.appendChild(blank);
+        rows.forEach(function (row) {
+          var option = document.createElement("option");
+          option.value = String(row.id);
+          option.textContent = row.city;
+          if (String(row.id) === keep) option.selected = true;
+          city.appendChild(option);
+        });
+      }
+
+      function load(keep) {
+        var mine = ++request;
+        if (!country.value || country.value === countryBlank) {
+          fill([], "");
+          return;
+        }
+        city.setAttribute("aria-busy", "true");
+        fetch(url, {
+          method: "POST",
+          credentials: "same-origin",
+          body: new URLSearchParams({ country: country.value })
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          })
+          .then(function (rows) {
+            if (mine === request) fill(rows, keep);
+          })
+          .catch(function () {
+            /* keep the list as it is; choosing the country again retries */
+          })
+          .then(function () {
+            if (mine === request) city.removeAttribute("aria-busy");
+          });
+      }
+
+      country.addEventListener("change", function () {
+        load("");
+      });
+      // Back from a failed submit: the page only lists the chosen city.
+      if (country.value && country.value !== countryBlank) load(city.value);
+    })();
+  </script>
+</body>
+</html>

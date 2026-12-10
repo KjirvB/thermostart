@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:v3": "vite build --config vite.v3.config.js",
+    "dev:v3": "vite --config vite.v3.config.js"
   },
   "dependencies": {
     "react": "18.3.1",

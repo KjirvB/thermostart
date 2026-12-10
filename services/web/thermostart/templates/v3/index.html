@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Thermostart</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+  <meta name="theme-color" content="#F3F4F7">
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  {% for href in v3_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='v3/' + href) }}">
+  {% endfor %}
+  <script>
+    // Paint the last theme straight away; the app recomputes it on start.
+    (function () {
+      try {
+        var theme = localStorage.getItem("ts.v3.theme");
+        if (theme === "dark" || theme === "christmas") document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+    window.__INITIAL_STATE__ = {{ initial_state|tojson }};
+    window.__DEVICE_ID__ = {{ device_id|tojson }};
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="{{ url_for('static', filename='v3/' + v3_entry) }}"></script>
+</body>
+</html>

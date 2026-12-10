@@ -10,4 +10,5 @@ instance/
 # v2 frontend
 services/web/frontend/node_modules/
 services/web/thermostart/static/v2/
+services/web/thermostart/static/v3/
 flask_thermostart_dev.db

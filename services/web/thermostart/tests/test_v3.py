@@ -735,6 +735,13 @@ class TestMoments:
         assert events[1]["best"] == 16.6
         assert events[0]["program"] == "comfort"
 
+    def test_no_warm_up_when_the_room_is_already_warm(self):
+        from thermostart.ui.v3 import compute_moments
+
+        start = datetime(2026, 12, 10, 14, 0)
+        rows = _rows(start, 60, pv=198, csv=lambda m: 190 if m < 30 else 195)
+        assert compute_moments(rows, PROGRAMS)["events"] == []
+
     def test_fast_drop(self):
         from thermostart.ui.v3 import compute_moments
 
@@ -779,3 +786,35 @@ class TestMoments:
             "coolest": None,
             "warmest": None,
         }
+
+
+class TestAutologinNext:
+    def test_autologin_follows_next(self, monkeypatch):
+        from thermostart import db
+        from thermostart.config import Config
+        from thermostart.models import Device, Location
+
+        monkeypatch.setattr(Config, "AUTOLOGIN_USERNAME", "dev1")
+        monkeypatch.setattr(Config, "AUTOLOGIN_PASSWORD", "pwd")
+        app = create_app()
+        app.config.update(
+            {"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"}
+        )
+        with app.app_context():
+            db.create_all()
+            db.session.add(
+                Location(
+                    id=3145,
+                    country="Netherlands",
+                    city="Amsterdam",
+                    timezone="Europe/Amsterdam",
+                )
+            )
+            db.session.commit()
+        client = app.test_client()
+        response = client.get("/login?next=/ui/v3")
+        assert response.headers["Location"].endswith("/ui/v3")
+        response = client.get("/login?next=//evil.example")
+        assert response.headers["Location"].endswith("/ui")
+        with app.app_context():
+            db.drop_all()

@@ -356,7 +356,12 @@ def compute_moments(rows, programs):
     for i in range(1, len(points)):
         t, pv, csv, src = points[i]
         prev_csv = points[i - 1][2]
-        if csv - prev_csv >= 5:
+        if csv - prev_csv >= 5 and points[i - 1][1] >= csv - 1:
+            # The room is already that warm: no warm-up to report.
+            if rise and not rise["reached"]:
+                events.append(_not_reached(rise, points[i - 1]))
+            rise = None
+        elif csv - prev_csv >= 5:
             if rise and not rise["reached"]:
                 events.append(_not_reached(rise, points[i - 1]))
             rise = {
