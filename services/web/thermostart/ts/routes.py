@@ -14,7 +14,7 @@ from thermostart import db
 from thermostart.config import Config
 from thermostart.models import Device, DeviceMessage, Location, ParsedMessage
 
-from . import pending
+from . import live, pending
 from .utils import (
     Source,
     StatusLed,
@@ -452,6 +452,9 @@ def api():
         return Response(response="incorrect request", status=400)
 
     _LOGGER.info("Request %s:%s - %s", request.remote_addr, arg[1], tsreq | {"p": None})
+    state = live.get(hardware_id)
+    was = _live_signature(device, state)
+    state.observe(tsreq)
 
     if device.log_opentherm:
         try:
@@ -702,6 +705,11 @@ def api():
                 to=hardware_id,
             )
 
+    _keep_hold(device, state, tsreq)
+
+    if _live_signature(device, state) != was:
+        emit("live", live_payload(device, state), namespace="/", to=hardware_id)
+
     updatetime = "ts" not in tsreq or abs(int(tsreq["ts"][0]) - int(time.time())) > 60
     if updatetime:
         xml += f"<TS>{int(time.time())}</TS>"
@@ -834,6 +842,11 @@ def thermostat(device_id):
         # take the thermostat out of Pause.
         device.cal_synced = False
 
+    if "target_temperature" in data:
+        hold = live.get(device_id).hold
+        if hold:
+            hold["setpoint"] = device.target_temperature
+
     if changed or pause_changed:
         # Only a new setpoint is a UI command. Schedule, program and hot-water
         # changes reach the thermostat in <CAL>; marking the UI unsynced for
@@ -868,6 +881,7 @@ def thermostat_pause(device_id):
     if device is None:
         return Response(response="no activated device", status=400)
 
+    live.get(device_id).hold = None
     device.ui_source = "api_pause_button"
     device.source = Source.PAUSE.value
     # Show the Pause temperature at once; the thermostat confirms it (csv) at
@@ -890,6 +904,7 @@ def thermostat_unpause(device_id):
     if device is None:
         return Response(response="no activated device", status=400)
 
+    live.get(device_id).hold = None
     device.ui_source = "api_pause_button"
     device.source = Source.STD_WEEK.value
     # Show the scheduled temperature at once (the agenda first, as the
@@ -953,3 +968,75 @@ def _fetch_outside_temperature(location):
     except Exception as e:  # network, quota, bad key, changed format
         _LOGGER.warning("Outside temperature not updated: %s", e)
         return None
+
+
+def _keep_hold(device, state, tsreq, now=None):
+    """Keep a hold set from the app going, or end it.
+
+    The thermostat ends a server setpoint at its next schedule switch (src 3)
+    or when an agenda exception starts (src 4). While a hold runs, the server
+    sends the setpoint again on the next poll; when it ends, it sends "back to
+    schedule". A change on the wall unit (src 1) or Pause (src 5) ends it.
+    """
+    hold = state.hold
+    if not hold or "init" in tsreq or "src" not in tsreq:
+        return
+    now = now if now is not None else time.time()
+    src = int(tsreq["src"][0])
+    if device.ui_synced is False:
+        return  # a command is on its way; judge the next poll
+    if hold.get("until") is not None and hold["until"] <= now:
+        state.hold = None
+        if src == Source.SERVER.value:
+            device.ui_source = "api_pause_button"
+            device.source = Source.STD_WEEK.value
+            device.ui_synced = False
+            db.session.commit()
+        return
+    if src in (Source.MANUAL.value, Source.PAUSE.value):
+        state.hold = None
+        return
+    if src in (Source.STD_WEEK.value, Source.EXCEPTION.value):
+        device.target_temperature = hold["setpoint"]
+        device.source = Source.SERVER.value
+        device.ui_source = "api_temperature_setter"
+        device.ui_synced = False
+        db.session.commit()
+        emit(
+            "broadcast-thermostat",
+            {"target_temperature": device.target_temperature, "source": device.source},
+            namespace="/",
+            to=device.hardware_id,
+        )
+
+
+def _live_signature(device, state):
+    """What the "live" event carries, minus the time: emit only on a change."""
+    payload = live_payload(device, state)
+    payload.pop("last_seen", None)
+    payload.pop("now", None)
+    return json.dumps(payload, sort_keys=True, default=str)
+
+
+def live_payload(device, state=None):
+    """Presence, sync and boiler state for the app (no database column behind it)."""
+    state = state or live.get(device.hardware_id)
+    cal_acked = (
+        None if state.cv is None else state.cv == ((device.cal_version or 0) & 0xFFFF)
+    )
+    return {
+        "last_seen": state.last_seen,
+        "now": time.time(),
+        "online": state.online(),
+        "ui_synced": bool(device.ui_synced),
+        "cal_synced": bool(device.cal_synced),
+        "cal_acked": cal_acked,
+        "synced": bool(device.ui_synced)
+        and bool(device.cal_synced)
+        and cal_acked is not False,
+        "hv": state.hv,
+        "boiler_mode": state.boiler_mode(device.oo),
+        "otime": state.otime,
+        "fault": state.fault(),
+        "hold": state.hold_payload(),
+    }

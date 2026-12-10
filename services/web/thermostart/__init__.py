@@ -78,10 +78,12 @@ def create_app(config_class=Config):
     from thermostart.main.routes import main  # noqa F401
     from thermostart.ts.routes import ts  # noqa F401
     from thermostart.ui.routes import ui  # noqa F401
+    from thermostart.ui.v3 import ui_v3  # noqa F401
 
     app.register_blueprint(main)
     app.register_blueprint(auth)
     app.register_blueprint(ui)
+    app.register_blueprint(ui_v3)
     app.register_blueprint(errors)
     app.register_blueprint(ts)
 

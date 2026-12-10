@@ -43,11 +43,11 @@ COOKIE_MAX_AGE = 60 * 60 * 24 * 365  # 1 year
 DEFAULT_UI = "v2"
 
 
-UI_VERSIONS = ("v2", "classic")
+UI_VERSIONS = ("v2", "v3", "classic")
 
 
 def _chosen_ui():
-    """Return 'v2' or 'classic' based on the cookie. Defaults to v2 for new visitors."""
+    """Return 'v2', 'v3' or 'classic' based on the cookie. Defaults to v2 for new visitors."""
     val = request.cookies.get(COOKIE_NAME, DEFAULT_UI)
     return val if val in UI_VERSIONS else "v2"
 
@@ -148,6 +148,8 @@ def home():
     chosen = _chosen_ui()
     if chosen == "v2":
         return redirect(url_for("ui.v2_home"))
+    if chosen == "v3":
+        return redirect(url_for("ui_v3.home"))
     return render_template("ui.html")
 
 
@@ -187,7 +189,7 @@ def thermostatmodel():
     return jsonify(_build_thermostat_payload(current_user))
 
 
-# Allowlisted setting fields that the v2 UI can update via session auth.
+# Allowlisted setting fields that the v2 and v3 UIs can update via session auth.
 # Mutations that touch the schedule, exceptions, or target temperature go through
 # the HA-friendly /thermostat/<device_id> API instead — keep this surface minimal.
 # Ranges are the firmware's (FIRMWARE-TAGS.md) or the database column's.

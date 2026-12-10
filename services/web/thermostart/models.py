@@ -145,7 +145,10 @@ class Device(UserMixin, db.Model):
     cal_synced = db.Column(db.Boolean, default=False)
     cal_version = db.Column(db.Integer, default=1)
     creation_time = db.Column(DateTime(timezone=True), server_default=func.now())
-    oo = db.Column(db.Integer, default=0)
+    # Boiler interface as the thermostat reports it: 1 OpenTherm, 0 on/off,
+    # -1 still detecting. None until the first report, so a new thermostat
+    # does not look like an on/off install (no migration: a Python default).
+    oo = db.Column(db.Integer, default=None)
     ot0 = db.Column(db.Integer, default=0)
     ot1 = db.Column(db.Integer, default=0)
     ot3 = db.Column(db.Integer, default=0)
