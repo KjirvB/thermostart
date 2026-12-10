@@ -540,6 +540,11 @@ class TestHolds(Base):
         assert self._get("source", "target_temperature", "ui_synced") == (2, 200, False)
         reply = self._poll(src=3, csv=160, sv=200)
         assert "<INIT><SRC>2</SRC></INIT><SVSET><VAL>200</VAL>" in reply
+        # That request still reported src 3 (built before the reply): the
+        # setpoint is sent once, not queued again.
+        assert self._get("ui_synced") == (True,)
+        self._poll(src=2, csv=200, sv=200)
+        assert self._get("ui_synced", "source") == (True, 2)
 
     def test_expired_hold_goes_back_to_the_schedule(self):
         self.client.put(

@@ -617,6 +617,9 @@ def api():
         device.outside_temperature_timestamp = calendar.timegm(time.gmtime())
         db.session.commit()
 
+    # A command in this reply is processed after the thermostat built this
+    # request, so what it reports now is from before the command.
+    command_sent = "init" in tsreq or device.ui_synced is False
     if "init" in tsreq:
         pause = int(device.source == Source.PAUSE.value)
         xml += f"<PAUSE>{pause}</PAUSE>"
@@ -705,7 +708,8 @@ def api():
                 to=hardware_id,
             )
 
-    _keep_hold(device, state, tsreq)
+    if not command_sent:
+        _keep_hold(device, state, tsreq)
 
     if _live_signature(device, state) != was:
         emit("live", live_payload(device, state), namespace="/", to=hardware_id)
