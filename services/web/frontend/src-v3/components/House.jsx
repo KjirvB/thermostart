@@ -11,11 +11,11 @@ export function fillRect(level) {
 }
 
 // indoor: "17.6"; level 0..1; fill: colour; dashed: no contact; label: what a
-// screen reader says.
-export default function House({ indoor, level, fill, dashed, smoke, label }) {
+// screen reader says; height: CSS height (the width follows).
+export default function House({ indoor, level, fill, dashed, smoke, label, height = "200px" }) {
   const rect = fillRect(level);
   return (
-    <svg width="220" height="200" viewBox="0 -20 240 220" role="img" aria-label={label} style={{ maxWidth: "100%" }}>
+    <svg viewBox="0 -20 240 220" role="img" aria-label={label} style={{ height, width: "auto", maxWidth: "100%", display: "block" }}>
       <defs>
         <clipPath id="ts-home-house">
           <path d={HOUSE_PATH} />

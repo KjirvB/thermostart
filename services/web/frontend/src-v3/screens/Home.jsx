@@ -266,19 +266,6 @@ function modeCard({ model, now, mode, nc, hold, tz, pauseTemp, target }) {
   }
 }
 
-// The line under the hold choice.
-function holdNote(model, now, nc, hold) {
-  if (hold?.kind === "forever") return t("Stays until you change it or go back to the schedule.");
-  let at = nc ? nc.at : null;
-  let key = nc ? nc.key : null;
-  if (hold?.kind === "hours") {
-    at = hold.until;
-    key = scheduledAt(model, at).key;
-  }
-  if (at === null) return t("The schedule takes over again at its next switch.");
-  return t("At {time} the schedule takes over again with {program}.", { time: atLabel(at, now), program: programLabel(model, key) });
-}
-
 // Today: the bar (week blocks with agenda stripes over them) and the list.
 function today(model, now) {
   const day0 = startOfDay(now);
@@ -391,7 +378,24 @@ function useEditedValue(modelValue, send) {
 
 // ── screen ──
 
+// The visible height, kept current (rotation, browser toolbars).
+function useViewportHeight() {
+  const read = () => (typeof window === "undefined" ? 800 : window.visualViewport?.height || window.innerHeight);
+  const [height, setHeight] = useState(read);
+  useEffect(() => {
+    const on = () => setHeight(read());
+    window.addEventListener("resize", on);
+    window.visualViewport?.addEventListener("resize", on);
+    return () => {
+      window.removeEventListener("resize", on);
+      window.visualViewport?.removeEventListener("resize", on);
+    };
+  }, []);
+  return height;
+}
+
 export default function Home({ theme }) {
+  const viewportHeight = useViewportHeight();
   const { model, actions, now } = useStore();
   const tz = model.location?.timezone;
   const xmas = theme === "christmas";
@@ -515,24 +519,50 @@ export default function Home({ theme }) {
     { kind: "forever", label: t("Until I change"), choose: () => actions.setHold("forever") },
   ];
 
-  const bigButton = { height: 52, borderRadius: 16, fontSize: 14, fontWeight: 500 };
+  const bigButton = { height: 48, borderRadius: 16, fontSize: 14, fontWeight: 500 };
   const quietButton = { ...bigButton, border: `1px solid ${LINE}`, background: "transparent", color: INK };
-  // 44 px tall touch targets without moving the design's text.
-  const cardLink = { textDecoration: "none", display: "inline-flex", alignItems: "center", minHeight: 44, margin: "-14px 0" };
+
+  // The house or scene gets the height that is left once the controls fit
+  // above the bottom navigation, so on short phones (a browser toolbar at the
+  // bottom, Android's button bar) the controls never need a scroll. svh is the
+  // height with every browser toolbar shown. Measured: header, card chrome,
+  // target, slider, a two-line mode line, buttons and the nav take ~460 px;
+  // the hold choices 54, the "Sending…" line 18.
+  const reserved = 460 + (showHold ? 54 : 0) + (sending ? 18 : 0);
+  const visualHeight = `clamp(96px, calc(100svh - ${reserved}px), ${xmas ? 290 : 220}px)`;
+  // Too short even for a small picture (the smallest phones with toolbars):
+  // drop it and show the room temperature as a number instead.
+  const compact = viewportHeight - reserved < 96;
+  const iconLink = {
+    width: 44,
+    height: 44,
+    flexShrink: 0,
+    borderRadius: "50%",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    color: SOFT,
+    textDecoration: "none",
+  };
 
   return (
     <>
-      <header className="ts-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
+      <header
+        className="ts-header"
+        style={{ paddingTop: "calc(14px + var(--safe-top))", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}
+      >
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 13, color: MUTED }}>{headParts.join(" · ")}</div>
-          <h1 style={{ margin: "2px 0 0", fontFamily: "var(--font-display)", fontSize: 26, fontWeight: 600 }}>{tc("screen", "Home")}</h1>
+          <h1 style={{ margin: 0, fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 600 }}>{tc("screen", "Home")}</h1>
+          <div style={{ marginTop: 2, fontSize: 12, color: MUTED, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            {headParts.join(" · ")}
+          </div>
         </div>
         {live.online === true || live.online === false ? (
           <div
             style={{
-              height: 32,
+              height: 30,
               padding: "0 12px",
-              borderRadius: 16,
+              borderRadius: 15,
               background: WHITE,
               display: "flex",
               alignItems: "center",
@@ -548,32 +578,31 @@ export default function Home({ theme }) {
         ) : null}
       </header>
 
-      <section
-        style={{
-          position: "relative",
-          overflow: "hidden",
-          margin: "16px 16px 0",
-          padding: "16px 20px 18px",
-          background: WHITE,
-          borderRadius: 28,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-        }}
-      >
-        {xmas ? (
-          <ChristmasScene indoor={indoor} level={level} smoke={smoke} melt={melt} label={`${sceneLabel}.`} onShake={() => setShakes((n) => n + 1)} />
-        ) : (
-          <House
+      <section style={{ position: "relative", overflow: "hidden", margin: "10px 16px 0", padding: "12px 12px 6px", background: WHITE, borderRadius: 28 }}>
+        {compact ? null : xmas ? (
+          <ChristmasScene
             indoor={indoor}
             level={level}
-            fill={paused ? "#D5D9E2" : mode.offline ? "var(--bD6D9E0, #D6D9E0)" : "#FF9A5C"}
-            dashed={mode.offline}
             smoke={smoke}
-            label={t("Inside {temp} degrees, {status}", { temp: indoor, status })}
+            melt={melt}
+            label={`${sceneLabel}.`}
+            onShake={() => setShakes((n) => n + 1)}
+            height={visualHeight}
           />
+        ) : (
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <House
+              indoor={indoor}
+              level={level}
+              fill={paused ? "#D5D9E2" : mode.offline ? "var(--bD6D9E0, #D6D9E0)" : "#FF9A5C"}
+              dashed={mode.offline}
+              smoke={smoke}
+              height={visualHeight}
+              label={t("Inside {temp} degrees, {status}", { temp: indoor, status })}
+            />
+          </div>
         )}
-        <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 500 }}>
+        <div style={{ marginTop: 4, display: "flex", alignItems: "center", gap: 8 }}>
           <svg
             width="16"
             height="16"
@@ -584,47 +613,36 @@ export default function Home({ theme }) {
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
+            style={{ flexShrink: 0, marginLeft: 6 }}
           >
             <path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 1 1.5 2 2 3 2-.5-2.5-1-4.5 0-7z" />
           </svg>
-          {status}
-        </div>
-        <div style={{ marginTop: 2, textAlign: "center", fontSize: 13, color: MUTED }}>{sub}</div>
-        <div style={{ marginTop: 8, display: "flex", gap: 18, fontSize: 13, fontWeight: 600 }}>
-          <a href="#/history" style={cardLink}>
-            {t("History")} →
+          {compact ? (
+            <span style={{ fontFamily: "var(--font-display)", fontSize: 26, fontWeight: 700, flexShrink: 0 }} aria-label={t("Inside {temp} degrees", { temp: indoor })}>
+              {indoor}°
+            </span>
+          ) : null}
+          <div style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.3 }}>
+            <span style={{ fontWeight: 600 }}>{status}</span>
+            {sub ? <span style={{ color: MUTED }}> · {sub}</span> : null}
+          </div>
+          <a href="#/history" style={iconLink} aria-label={t("History")} title={t("History")}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6" />
+            </svg>
           </a>
           {live.boiler_mode !== "onoff" ? (
-            <a href="#/boiler" style={cardLink}>
-              {t("Boiler")} →
+            <a href="#/boiler" style={iconLink} aria-label={t("Boiler")} title={t("Boiler")}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 1 1.5 2 2 3 2-.5-2.5-1-4.5 0-7z" />
+              </svg>
             </a>
           ) : null}
-        </div>
-      </section>
-
-      <section style={{ padding: "12px 16px 0" }}>
-        <div style={{ minHeight: 64, padding: "10px 16px", borderRadius: 18, display: "flex", alignItems: "center", gap: 12, background: card.bg }}>
-          <span style={{ width: 10, height: 10, flexShrink: 0, borderRadius: "50%", background: card.dot }} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 600 }}>{card.title}</div>
-            <div style={{ fontSize: 12, color: SOFT, marginTop: 2 }}>{card.detail}</div>
-          </div>
-          {card.link ? (
-            <a
-              href={card.href}
-              style={{ minHeight: 44, display: "flex", alignItems: "center", fontSize: 13, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}
-            >
-              {card.link}
-            </a>
-          ) : null}
-        </div>
-        <div role="status" style={{ fontSize: 12, color: MUTED, padding: sending ? "6px 16px 0" : 0 }}>
-          {sending ? t("Sending to the thermostat…") : null}
         </div>
       </section>
 
       {!paused ? (
-        <section style={{ padding: "16px 24px 0" }}>
+        <section style={{ padding: "12px 24px 0" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <button
               type="button"
@@ -635,11 +653,9 @@ export default function Home({ theme }) {
             >
               −
             </button>
-            <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 12, color: MUTED }}>{t("Set to")}</div>
-              <div aria-live="polite" style={{ fontFamily: "var(--font-display)", fontSize: 40, fontWeight: 700, lineHeight: 1.05 }}>
-                {target.value.toFixed(1)}°
-              </div>
+            <div aria-live="polite" style={{ fontFamily: "var(--font-display)", fontSize: 40, fontWeight: 700, lineHeight: 1.05 }}>
+              <span className="ts-sr">{t("Set to")} </span>
+              {target.value.toFixed(1)}°
             </div>
             <button
               type="button"
@@ -651,25 +667,12 @@ export default function Home({ theme }) {
               +
             </button>
           </div>
-          <label style={{ display: "block", position: "relative", height: 44, marginTop: 10 }}>
+          <label style={{ display: "block", position: "relative", height: 40, marginTop: 4 }}>
             <span className="ts-sr">{t("Target temperature, 5 to 30 degrees")}</span>
-            <span
-              style={{
-                position: "absolute",
-                left: 0,
-                right: 0,
-                top: 16,
-                height: 12,
-                borderRadius: 6,
-                background: "var(--bE1E4EA, #E1E4EA)",
-              }}
-            />
-            <span style={{ position: "absolute", left: 0, top: 16, height: 12, borderRadius: 6, background: "#FF9A5C", width: `${pct}%` }} />
+            <span style={{ position: "absolute", left: 0, right: 0, top: 14, height: 12, borderRadius: 6, background: "var(--bE1E4EA, #E1E4EA)" }} />
+            <span style={{ position: "absolute", left: 0, top: 14, height: 12, borderRadius: 6, background: "#FF9A5C", width: `${pct}%` }} />
             {hasMark ? (
-              <span
-                aria-hidden="true"
-                style={{ position: "absolute", top: 12, left: `${markPct}%`, width: 2, height: 20, background: INK, opacity: 0.35 }}
-              />
+              <span aria-hidden="true" style={{ position: "absolute", top: 10, left: `${markPct}%`, width: 2, height: 20, background: INK, opacity: 0.35 }} />
             ) : null}
             <input
               type="range"
@@ -694,7 +697,7 @@ export default function Home({ theme }) {
             <span
               style={{
                 position: "absolute",
-                top: 6,
+                top: 4,
                 width: 32,
                 height: 32,
                 marginLeft: -16,
@@ -709,7 +712,7 @@ export default function Home({ theme }) {
               }}
             />
           </label>
-          <div aria-hidden="true" style={{ position: "relative", height: 16, fontSize: 12, color: MUTED, marginTop: 2 }}>
+          <div aria-hidden="true" style={{ position: "relative", height: 16, fontSize: 12, color: MUTED }}>
             <span style={{ position: "absolute", left: 0 }}>5°</span>
             {hasMark ? (
               <span style={{ position: "absolute", left: `${markPct}%`, transform: "translateX(-50%)", whiteSpace: "nowrap" }}>{markLabel}</span>
@@ -718,11 +721,11 @@ export default function Home({ theme }) {
           </div>
         </section>
       ) : (
-        <section style={{ margin: "16px 16px 0", padding: "14px 16px", background: PAUSED_BG, borderRadius: 22 }}>
+        <section style={{ margin: "12px 16px 0", padding: "10px 16px", background: PAUSED_BG, borderRadius: 22 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
             <div>
               <div style={{ fontSize: 14, fontWeight: 600 }}>{t("Pause temperature")}</div>
-              <div style={{ fontSize: 12, color: SOFT, marginTop: 2 }}>{t("5–20° · applies within a minute")}</div>
+              <div style={{ fontSize: 12, color: SOFT, marginTop: 2 }}>5–20°</div>
             </div>
             <div style={{ display: "flex", alignItems: "center", background: WHITE, borderRadius: 14, flexShrink: 0 }}>
               <button
@@ -748,16 +751,35 @@ export default function Home({ theme }) {
               </button>
             </div>
           </div>
-          <p style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.45, color: SOFT }}>
-            {t("To heat now, resume the schedule. Setting a temperature would also end the pause.")}
-          </p>
         </section>
       )}
 
+      <section style={{ padding: "8px 16px 0" }}>
+        <div style={{ minHeight: 44, padding: "6px 14px", borderRadius: 16, display: "flex", alignItems: "center", gap: 10, background: card.bg }}>
+          <span style={{ width: 9, height: 9, flexShrink: 0, borderRadius: "50%", background: card.dot }} />
+          <div style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.35 }}>
+            <span style={{ fontWeight: 600 }}>{card.title}</span>
+            {card.detail ? <span style={{ color: SOFT }}> · {card.detail}</span> : null}
+          </div>
+          {card.link ? (
+            <a
+              href={card.href}
+              style={{ minHeight: 44, display: "flex", alignItems: "center", fontSize: 13, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}
+            >
+              {card.link}
+            </a>
+          ) : null}
+        </div>
+        {sending ? (
+          <div role="status" style={{ fontSize: 12, color: MUTED, padding: "4px 14px 0" }}>
+            {t("Sending to the thermostat…")}
+          </div>
+        ) : null}
+      </section>
+
       {showHold ? (
-        <section style={{ padding: "14px 24px 0" }}>
-          <div style={{ fontSize: 13, color: SOFT, marginBottom: 8 }}>{t("Keep {temp}", { temp: `${target.value.toFixed(1)}°` })}</div>
-          <div role="radiogroup" aria-label={t("How long")} style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+        <section style={{ padding: "10px 24px 0" }}>
+          <div role="radiogroup" aria-label={t("Keep {temp}", { temp: `${target.value.toFixed(1)}°` })} style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
             {holdOptions.map((o) => {
               const on = holdKind === o.kind;
               return (
@@ -785,31 +807,12 @@ export default function Home({ theme }) {
               );
             })}
           </div>
-          <div style={{ marginTop: 6, fontSize: 12, color: MUTED }}>{holdNote(model, now, nc, hold)}</div>
-          {mode.kind === "app" && live.synced === true ? (
-            <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "var(--t0F5132, #0F5132)" }}>
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M5 12l5 5 9-10" />
-              </svg>
-              {t("On the thermostat")}
-            </div>
-          ) : null}
         </section>
       ) : null}
 
       <section
         style={{
-          padding: "14px 24px 0",
+          padding: "10px 24px 0",
           display: "grid",
           gap: 8,
           gridTemplateColumns: overridden ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)",

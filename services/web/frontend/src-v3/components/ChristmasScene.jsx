@@ -43,9 +43,31 @@ const HOUSE_BULBS = [
 
 const delayStyle = (delay) => (delay ? { animationDelay: delay } : undefined);
 
+// The "tap to shake" hint shows until the first shake, then never again.
+const HINT_KEY = "ts.v3.shaken";
+const shakenBefore = () => {
+  try {
+    return localStorage.getItem(HINT_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
 // indoor: "17.6"; level 0..1 (house fill); smoke: the boiler burns; melt 0..1;
-// label: the scene for screen readers; onShake: tap.
-export default function ChristmasScene({ indoor, level, smoke, melt, label, onShake }) {
+// label: the scene for screen readers; onShake: tap; height: CSS height.
+export default function ChristmasScene({ indoor, level, smoke, melt, label, onShake, height = "250px" }) {
+  const [hint, setHint] = React.useState(() => !shakenBefore());
+  const shake = () => {
+    if (hint) {
+      setHint(false);
+      try {
+        localStorage.setItem(HINT_KEY, "1");
+      } catch {
+        /* just for this visit */
+      }
+    }
+    onShake();
+  };
   const rect = fillRect(level);
   const winColor = smoke ? "#FFC94D" : "#F6DFA0";
   const smTf = `translate(262 202) scale(${(1 + 0.3 * melt).toFixed(2)} ${(1 - 0.45 * melt).toFixed(2)})`;
@@ -54,10 +76,10 @@ export default function ChristmasScene({ indoor, level, smoke, melt, label, onSh
     <button
       type="button"
       aria-label={`${label} ${t("Tap to shake the snow.")}`}
-      onClick={onShake}
-      style={{ display: "block", width: "100%", padding: 0, border: "none", background: "none", cursor: "pointer", borderRadius: 20 }}
+      onClick={shake}
+      style={{ display: "flex", justifyContent: "center", width: "100%", padding: 0, border: "none", background: "none", cursor: "pointer", borderRadius: 20 }}
     >
-      <svg width="100%" viewBox="0 0 320 250" aria-hidden="true" style={{ display: "block", height: "auto", borderRadius: 20 }}>
+      <svg viewBox="0 0 320 250" aria-hidden="true" style={{ display: "block", height, width: "auto", maxWidth: "100%", borderRadius: 20 }}>
         <defs>
           <linearGradient id="ts-home-sky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#081430" />
@@ -148,9 +170,11 @@ export default function ChristmasScene({ indoor, level, smoke, melt, label, onSh
           <circle cx="0" cy="-26" r="2" fill="#1A1A1A" />
           <circle cx="0" cy="-16" r="2" fill="#1A1A1A" />
         </g>
-        <text x="160" y="243" textAnchor="middle" fontFamily="Inter, sans-serif" fontSize="10" fill="#4A5E80">
-          {t("tap to shake the snow")}
-        </text>
+        {hint ? (
+          <text x="160" y="243" textAnchor="middle" fontFamily="Inter, sans-serif" fontSize="10" fill="#4A5E80">
+            {t("tap to shake the snow")}
+          </text>
+        ) : null}
       </svg>
     </button>
   );
@@ -224,7 +248,8 @@ export function Garland() {
         margin: "0 auto",
         maxWidth: 480,
         height: "auto",
-        bottom: "calc(73px + var(--safe-bottom))",
+        // Hangs over the top edge of the nav, clear of the Home buttons above it.
+        bottom: "calc(58px + var(--safe-bottom))",
         zIndex: 21,
         pointerEvents: "none",
         display: "block",
