@@ -228,12 +228,13 @@ function eventText(e) {
       return t("Reached {setpoint}, {minutes} later", { setpoint: degC(e.setpoint), minutes: minutesText(e.minutes) });
     case "not_reached":
       return t("Didn't reach {setpoint} (got to {best})", { setpoint: degC(e.setpoint), best: degC(e.best) });
-    case "fast_drop": {
-      const d = degC(Math.round((e.from - e.to) * 10) / 10);
-      return e.minutes >= 25 && e.minutes <= 35
-        ? t("Dropped {d} in half an hour: a door or window open?", { d })
-        : t("Dropped {d} in {minutes}: a door or window open?", { d, minutes: minutesText(e.minutes) });
-    }
+    // The room stayed 1° or more below the setpoint for 20+ minutes while the
+    // boiler burned (server rule, research/DROPS.md).
+    case "cold_despite_heating":
+      return t("Stayed cold while heating ({room} for {minutes}). Door or window open?", {
+        room: degC(e.room),
+        minutes: minutesText(e.minutes),
+      });
     default:
       return null;
   }
@@ -269,6 +270,11 @@ export function dayFacts(s, moments, timeZone) {
     if (cool) extremes.push({ t: cool.t, text: t("Coolest, {v}", { v: degC(cool.room) }) });
     if (warm && (!cool || warm.t !== cool.t)) extremes.push({ t: warm.t, text: t("Warmest, {v}", { v: degC(warm.room) }) });
     rows = extremes.sort((a, b) => a.t - b.t).map((x) => ({ when: at(x.t), text: x.text }));
+  }
+  // Brief dips (1° within 10 minutes, back soon: mostly an outside door) are
+  // normal here; only counted.
+  if (ok && moments.brief_dips > 0) {
+    rows = [...rows, { when: "", text: t("Short dips: {n}", { n: moments.brief_dips }) }];
   }
   return { headline, rows };
 }

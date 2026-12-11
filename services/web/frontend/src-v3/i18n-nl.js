@@ -246,8 +246,6 @@ export default {
   "The heating started at {room}": "De verwarming begon bij {room}",
   "Reached {setpoint}, {minutes} later": "{setpoint} bereikt, {minutes} later",
   "Didn't reach {setpoint} (got to {best})": "{setpoint} niet gehaald (kwam tot {best})",
-  "Dropped {d} in half an hour: a door or window open?": "{d} gedaald in een half uur: staat er een deur of raam open?",
-  "Dropped {d} in {minutes}: a door or window open?": "{d} gedaald in {minutes}: staat er een deur of raam open?",
   "Coolest was {v} at {time}.": "Het koelst was het {v} om {time}.",
   "Coolest, {v}": "Koelst, {v}",
   "Warmest, {v}": "Warmst, {v}",
@@ -606,4 +604,6 @@ export default {
   "Save location": "Locatie opslaan",
   // the Home screen (nav tab, title, back link), not the program
   "screen|Home": "Start",
+  "Stayed cold while heating ({room} for {minutes}). Door or window open?": "Bleef koud terwijl de ketel brandde ({room}, {minutes}). Deur of raam open?",
+  "Short dips: {n}": "Korte dips: {n}",
 };

@@ -6,7 +6,7 @@ cleanup and the v3 endpoints.
 """
 
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 import pytest
@@ -682,19 +682,28 @@ class TestV3Endpoints(Base):
 # ── notable moments ──
 
 
-def _rows(start, minutes, pv, csv, src=3):
-    """One row per 30 s; pv/csv may be callables of the minute index."""
+def _rows(start, minutes, pv, csv, src=3, burn=None, onoff=False):
+    """One row per 30 s; pv/csv/burn may be callables of the minute index.
+
+    burn (bool) adds the boiler state: OpenTherm rows carry ot0 with the flame
+    bit, on/off rows (onoff=True) carry hv.
+    """
     rows = []
     for i in range(minutes * 2):
         minute = i // 2
-        rows.append(
-            (
-                start + timedelta(seconds=30 * i),
-                pv(minute) if callable(pv) else pv,
-                csv(minute) if callable(csv) else csv,
-                src,
-            )
+        row = (
+            start + timedelta(seconds=30 * i),
+            pv(minute) if callable(pv) else pv,
+            csv(minute) if callable(csv) else csv,
+            src,
         )
+        if burn is not None:
+            on = burn(minute) if callable(burn) else burn
+            if onoff:
+                row += (None, 1 if on else 0, 0)
+            else:
+                row += ("0x010a" if on else "0x0100", 0, 1)
+        rows.append(row)
     return rows
 
 
@@ -742,41 +751,107 @@ class TestMoments:
         rows = _rows(start, 60, pv=198, csv=lambda m: 190 if m < 30 else 195)
         assert compute_moments(rows, PROGRAMS)["events"] == []
 
-    def test_fast_drop(self):
+    def test_overshoot_decay_is_not_flagged(self):
+        """The old rule's main false alarm: the room coming back down after a
+        burn overshoots (19.5 -> 18.5 in 30 minutes, burner off)."""
         from thermostart.ui.v3 import compute_moments
 
-        start = datetime(2026, 12, 10, 14, 0)
+        start = datetime(2026, 12, 10, 13, 0)
+        rows = _rows(
+            start, 120, pv=lambda m: max(185, 195 - m // 3), csv=185, burn=False
+        )
+        result = compute_moments(rows, PROGRAMS)
+        assert result["events"] == []
+        assert result["brief_dips"] == 0
+
+    def test_cold_despite_heating(self):
+        from thermostart.ui.v3 import compute_moments
+
+        start = datetime(2026, 12, 10, 9, 0)
+        # setpoint 18.5 all along; from minute 70 the room sits at 17.2 for
+        # 30 minutes while the boiler burns
         rows = _rows(
             start,
             120,
-            pv=lambda m: 190 if m < 60 else (190 - min(m - 60, 25) // 5),
+            pv=lambda m: 172 if 70 <= m < 100 else 185,
             csv=185,
-        )
-        drops = [
-            e
-            for e in compute_moments(rows, PROGRAMS)["events"]
-            if e["kind"] == "fast_drop"
-        ]
-        assert len(drops) == 1
-        assert drops[0]["from"] == 19.0
-        assert drops[0]["to"] == 18.5
-
-    def test_no_drop_right_after_the_setpoint_goes_down(self):
-        from thermostart.ui.v3 import compute_moments
-
-        start = datetime(2026, 12, 10, 19, 0)
-        # natural cooling once the heating stops: a bit faster in the first
-        # hour, then about 0.4 C an hour (this house: ~0.25 C an hour overnight)
-        rows = _rows(
-            start,
-            180,
-            pv=lambda m: (
-                185 if m < 30 else 185 - min(m - 30, 30) // 6 - max(m - 60, 0) // 15
-            ),
-            csv=lambda m: 185 if m < 30 else 160,
+            burn=lambda m: m >= 65,
         )
         events = compute_moments(rows, PROGRAMS)["events"]
-        assert [e for e in events if e["kind"] == "fast_drop"] == []
+        assert [e["kind"] for e in events] == ["cold_despite_heating"]
+        cold = events[0]
+        assert (
+            cold["t"]
+            == (start + timedelta(minutes=70)).replace(tzinfo=timezone.utc).timestamp()
+        )
+        assert cold["minutes"] == 30
+        assert cold["setpoint"] == 18.5
+        assert cold["room"] == 17.2
+
+    def test_on_off_boiler_uses_hv(self):
+        from thermostart.ui.v3 import compute_moments
+
+        start = datetime(2026, 12, 10, 9, 0)
+        rows = _rows(
+            start,
+            120,
+            pv=lambda m: 172 if m >= 70 else 185,
+            csv=185,
+            burn=True,
+            onoff=True,
+        )
+        kinds = [e["kind"] for e in compute_moments(rows, PROGRAMS)["events"]]
+        assert kinds == ["cold_despite_heating"]
+
+    @pytest.mark.parametrize(
+        "burn, csv",
+        [
+            (False, 185),  # the boiler doesn't burn: no heat is lost
+            (lambda m: m % 4 == 0, 185),  # burns only a quarter of the time
+            (True, lambda m: 160 if m < 50 else 185),  # setpoint raised 20 min before
+        ],
+    )
+    def test_not_cold_despite_heating(self, burn, csv):
+        from thermostart.ui.v3 import compute_moments
+
+        start = datetime(2026, 12, 10, 9, 0)
+        rows = _rows(
+            start, 100, pv=lambda m: 172 if m >= 70 else 185, csv=csv, burn=burn
+        )
+        assert compute_moments(rows, PROGRAMS)["events"] == []
+
+    def test_at_most_one_cold_event_per_two_hours(self):
+        from thermostart.ui.v3 import compute_moments
+
+        start = datetime(2026, 12, 10, 6, 0)
+        cold = (
+            lambda m: (70 <= m < 95) or (130 <= m < 160) or (260 <= m < 290)
+        )  # noqa: E731
+        rows = _rows(
+            start, 300, pv=lambda m: 172 if cold(m) else 185, csv=185, burn=True
+        )
+        events = compute_moments(rows, PROGRAMS)["events"]
+        starts = [round((e["t"] - events[0]["t"]) / 60) for e in events]
+        assert starts == [0, 190]
+
+    def test_brief_dips_are_counted_not_flagged(self):
+        """An outside door: 18.0 -> 17.0 in four minutes, back within ten."""
+        from thermostart.ui.v3 import compute_moments
+
+        def pv(m):
+            for at in (60, 120):
+                if at <= m < at + 10:
+                    return (
+                        180 - min(m - at, 4) * 25 // 10
+                        if m - at < 5
+                        else 172 + (m - at - 5) * 2
+                    )
+            return 180
+
+        start = datetime(2026, 12, 10, 7, 0)
+        result = compute_moments(_rows(start, 180, pv=pv, csv=180, burn=True), PROGRAMS)
+        assert result["events"] == []
+        assert result["brief_dips"] == 2
 
     def test_empty(self):
         from thermostart.ui.v3 import compute_moments
@@ -785,6 +860,7 @@ class TestMoments:
             "events": [],
             "coolest": None,
             "warmest": None,
+            "brief_dips": 0,
         }
 
 

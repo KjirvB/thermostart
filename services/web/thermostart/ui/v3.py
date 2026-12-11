@@ -297,6 +297,9 @@ def moments():
             ParsedMessage.pv,
             ParsedMessage.csv,
             ParsedMessage.src,
+            ParsedMessage.ot0,
+            ParsedMessage.hv,
+            ParsedMessage.oo,
         )
         .filter(ParsedMessage.device_hardware_id == device.hardware_id)
         .filter(ParsedMessage.timestamp >= start)
@@ -313,21 +316,56 @@ def moments():
     return jsonify(result)
 
 
+def _burning_rows(rows):
+    """Per row: is the boiler burning (True/False), or None when unknown.
+
+    rows: (timestamp, pv, csv, src[, ot0, hv, oo]). OpenTherm installs: the
+    flame bit of ID 0; rows without ot0 (short requests, stored with oo 0) say
+    nothing. On/off installs (no row with OpenTherm data): hv, the boiler
+    output.
+    """
+    opentherm = any(len(r) > 4 and r[4] and r[6] == 1 for r in rows)
+    result = []
+    for r in rows:
+        if len(r) <= 4:
+            result.append(None)
+            continue
+        ot0, hv = r[4], r[5]
+        if opentherm:
+            try:
+                value = int(str(ot0), 16) if ot0 else None
+            except ValueError:
+                value = None
+            result.append(None if value in (None, 0xDEAD) else bool(value & 0x08))
+        else:
+            result.append(None if hv is None else hv == 1)
+    return result
+
+
 def _minutes(rows):
-    """Average the ~6 s polls per minute: [(epoch_minute, pv, csv, src)]."""
+    """Average the ~6 s polls per minute: [(epoch_minute, pv, csv, src, burn)].
+
+    burn is the share of the minute's polls with the boiler burning (0..1),
+    or None when unknown.
+    """
+    burning = _burning_rows(rows)
     buckets = {}
-    for stamp, pv, csv, src in rows:
+    for row, burn in zip(rows, burning):
+        stamp, pv, csv, src = row[:4]
         if pv is None or csv is None or pv <= 0 or csv <= 0:
             continue  # init requests store sv/csv 0
         minute = int(stamp.replace(tzinfo=timezone.utc).timestamp() // 60)
-        bucket = buckets.setdefault(minute, [0, 0, csv, src])
+        bucket = buckets.setdefault(minute, [0, 0, csv, src, 0, 0])
         bucket[0] += pv
         bucket[1] += 1
         bucket[2] = csv
         bucket[3] = src
+        if burn is not None:
+            bucket[4] += 1 if burn else 0
+            bucket[5] += 1
     return [
-        (minute * 60, total / count, csv, src)
-        for minute, (total, count, csv, src) in sorted(buckets.items())
+        (minute * 60, total / count, csv, src, (on / known) if known else None)
+        for minute, (total, count, csv, src, on, known) in sorted(buckets.items())
     ]
 
 
@@ -340,21 +378,21 @@ def _program_for(setpoint, src, programs):
 
 
 def compute_moments(rows, programs):
-    """Warm-ups, fast drops, coolest and warmest moment from one day of rows.
+    """Warm-ups, cold despite heating, brief dips, coolest and warmest moment.
 
-    rows: (timestamp naive UTC, pv tenths, csv tenths, src), oldest first.
-    All temperatures in the result are in C, all times epoch seconds.
+    rows: (timestamp naive UTC, pv tenths, csv tenths, src[, ot0, hv, oo]),
+    oldest first. All temperatures in the result are in C, times epoch seconds.
     """
     points = _minutes(rows)
     events = []
     if not points:
-        return {"events": events, "coolest": None, "warmest": None}
+        return {"events": events, "coolest": None, "warmest": None, "brief_dips": 0}
 
     # Warm-ups: the setpoint rises by 0.5 C or more; then the first minute the
     # room is within 0.1 C of it, unless the setpoint changes again first.
     rise = None
     for i in range(1, len(points)):
-        t, pv, csv, src = points[i]
+        t, pv, csv, src = points[i][:4]
         prev_csv = points[i - 1][2]
         if csv - prev_csv >= 5 and points[i - 1][1] >= csv - 1:
             # The room is already that warm: no warm-up to report.
@@ -399,7 +437,7 @@ def compute_moments(rows, programs):
                     }
                 )
 
-    events.extend(_fast_drops(points))
+    events.extend(_cold_despite_heating(points))
     events.sort(key=lambda e: e["t"])
 
     coolest = min(points, key=lambda p: p[1])
@@ -408,6 +446,7 @@ def compute_moments(rows, programs):
         "events": events,
         "coolest": {"t": coolest[0], "room": round(coolest[1] / 10, 1)},
         "warmest": {"t": warmest[0], "room": round(warmest[1] / 10, 1)},
+        "brief_dips": _brief_dips(points),
     }
 
 
@@ -422,45 +461,80 @@ def _not_reached(rise, last_point):
     }
 
 
-def _fast_drops(points, window=30, threshold=4, quiet=60, limit=3):
-    """Room drops of 0.4 C or more within 30 minutes while the setpoint holds.
+# Thresholds from 400 days of this house's history (research/DROPS.md in the
+# homeserver project): a fall of 0.4 C in 30 minutes happens ~23 times a day,
+# mostly the room coming back down after a burn overshoots; this rule fired
+# 5 times in 400 days.
+COLD_BELOW = 10  # tenths below the setpoint
+COLD_MINUTES = 20
+COLD_BURN_SHARE = 0.5
+COLD_STEADY_MINUTES = 60  # setpoint unchanged this long
+COLD_GAP_MINUTES = 120  # at most one event per two hours
+DIP_FALL = 10  # tenths
+DIP_MINUTES = 10
+DIP_GAP_MINUTES = 30
 
-    Skipped within an hour after the setpoint went down, when the room cools
-    because the heating stopped. One event per episode, the largest three.
+
+def _cold_despite_heating(points):
+    """The room stays 1.0 C or more below the setpoint for 20 minutes while the
+    boiler burns at least half of that time, with the setpoint unchanged for an
+    hour: heat is going somewhere (a door or window open?). One event per
+    episode, at most one per two hours.
     """
-    drops = []
-    last_setpoint_drop = None
-    i = 0
+    by_t = {p[0]: p for p in points}
+    events = []
     episode = None
-    for i in range(len(points)):
-        t, pv, csv, _ = points[i]
-        if i and csv < points[i - 1][2]:
-            last_setpoint_drop = t
-        if last_setpoint_drop is not None and t - last_setpoint_drop < quiet * 60:
+    last_end = None
+    for p in points:
+        t, _, csv = p[0], p[1], p[2]
+        window = [by_t.get(t - 60 * k) for k in range(COLD_MINUTES)]
+        steady = [by_t.get(t - 60 * k) for k in range(COLD_STEADY_MINUTES)]
+        known = [x for x in steady if x is not None]
+        ok = (
+            all(w is not None for w in window)
+            and len(known) >= COLD_STEADY_MINUTES - 5
+            and all(x[2] == csv for x in known)
+            and all(w[1] <= w[2] - COLD_BELOW for w in window)
+            and sum(w[4] or 0 for w in window) >= COLD_BURN_SHARE * COLD_MINUTES
+        )
+        if not ok:
+            if episode is not None:
+                last_end = episode["t"] + episode["minutes"] * 60
             episode = None
             continue
-        window_points = [
-            p for p in points[max(0, i - window) : i] if t - p[0] <= window * 60
-        ]
-        if not window_points or any(p[2] != csv for p in window_points):
-            episode = None
-            continue
-        peak = max(window_points, key=lambda p: p[1])
-        fall = peak[1] - pv
-        if fall >= threshold:
-            if episode is None:
-                episode = {
-                    "kind": "fast_drop",
-                    "t": peak[0],
-                    "from": round(peak[1] / 10, 1),
-                    "to": round(pv / 10, 1),
-                    "minutes": round((t - peak[0]) / 60),
-                }
-                drops.append(episode)
-            elif pv / 10 < episode["to"]:
-                episode["to"] = round(pv / 10, 1)
-                episode["minutes"] = round((t - episode["t"]) / 60)
+        if episode is None:
+            start = t - 60 * (COLD_MINUTES - 1)
+            if last_end is not None and start - last_end < COLD_GAP_MINUTES * 60:
+                continue
+            episode = {
+                "kind": "cold_despite_heating",
+                "t": start,
+                "setpoint": csv / 10,
+                "room": round(min(w[1] for w in window) / 10, 1),
+                "minutes": COLD_MINUTES,
+            }
+            events.append(episode)
         else:
-            episode = None
-    drops.sort(key=lambda e: e["from"] - e["to"], reverse=True)
-    return drops[:limit]
+            episode["minutes"] = round((t - episode["t"]) / 60) + 1
+            episode["room"] = min(episode["room"], round(p[1] / 10, 1))
+    return events
+
+
+def _brief_dips(points):
+    """Count falls of 1.0 C or more within 10 minutes (episodes 30 minutes
+    apart). Here mostly an outside door near the thermostat, back within about
+    ten minutes; shown as plain information, not as a warning.
+    """
+    by_t = {p[0]: p for p in points}
+    count = 0
+    last = None
+    for p in points:
+        t = p[0]
+        earlier = [by_t.get(t - 60 * k) for k in range(1, DIP_MINUTES + 1)]
+        peak = max((e[1] for e in earlier if e is not None), default=None)
+        if peak is None or peak - p[1] < DIP_FALL:
+            continue
+        if last is None or t - last >= DIP_GAP_MINUTES * 60:
+            count += 1
+        last = t
+    return count
