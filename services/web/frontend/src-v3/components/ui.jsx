@@ -367,3 +367,35 @@ export function LoadFailed({ onRetry, message }) {
     </section>
   );
 }
+
+// ⓘ: an explanation one tap away instead of on the screen. title names the
+// sheet; children are short paragraphs (<p>), each one or two sentences.
+export function InfoButton({ title, children, size = 44 }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={t("About: {title}", { title })}
+        onClick={() => setOpen(true)}
+        style={{
+          width: size,
+          height: size,
+          flexShrink: 0,
+          border: "none",
+          background: "transparent",
+          color: "var(--t5E6472, #5E6472)",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 0,
+        }}
+      >
+        <Icon name="info" size={20} />
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={title}>
+        <div className="ts-info">{children}</div>
+      </Sheet>
+    </>
+  );
+}

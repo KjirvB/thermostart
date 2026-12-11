@@ -186,7 +186,7 @@ export function periodRows(series, s, timeZone) {
       when: null,
       text:
         s.underSeconds > 0
-          ? t("More than half a degree under target for {time} in total, warm-ups included", { time: duration(s.underSeconds / 60) })
+          ? t("Over half a degree under target for {time}, warm-ups included", { time: duration(s.underSeconds / 60) })
           : t("Never more than half a degree under target"),
     });
   }

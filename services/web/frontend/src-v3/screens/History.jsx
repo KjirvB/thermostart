@@ -146,8 +146,8 @@ function ChartState({ kind, onRetry }) {
         <div style={{ fontSize: 15, fontWeight: 600 }}>{t("No data yet")}</div>
         <div style={{ fontSize: 13, color: "var(--t3A3F4B, #3A3F4B)" }}>
           {off
-            ? t("Saving thermostat messages is off. Turn it on and the chart shows everything saved, earlier data included.")
-            : t("Nothing has been saved for this period yet. The chart fills in as the thermostat reports.")}
+            ? t("Saving thermostat messages is off.")
+            : t("Nothing saved for this period yet.")}
         </div>
         {off ? (
           <a

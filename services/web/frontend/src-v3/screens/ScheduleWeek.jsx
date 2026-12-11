@@ -169,14 +169,7 @@ export default function ScheduleWeek() {
 
   // ── text ──
 
-  const help =
-    tool === "select"
-      ? t("Tap a block to change it exactly, or drag its edges to make it longer or shorter.")
-      : tool === "clear"
-        ? t("Drag across hours to clear them back to {program}.", { program: programLabel(model, "pause") })
-        : t("Drag across hours to fill them with {program}. Drag again with another program to paint over it.", {
-            program: programName(tool),
-          });
+  const help = tool === "select" ? "" : t("Drag across the hours");
 
   const used = new Set(spans.flat().map((b) => b.key));
   const legend = [...PROGRAMS.map((p) => p.key).filter((k) => used.has(k)), ...[...used].filter((k) => !PROGRAMS.some((p) => p.key === k))];
@@ -258,7 +251,7 @@ export default function ScheduleWeek() {
             );
           })}
         </div>
-        <p style={{ margin: "10px 24px 0", minHeight: 36, fontSize: 13, lineHeight: 1.4, color: "var(--t3A3F4B, #3A3F4B)" }}>{help}</p>
+        <p style={{ margin: "10px 24px 0", minHeight: 18, fontSize: 13, lineHeight: 1.4, color: "var(--t3A3F4B, #3A3F4B)" }}>{help}</p>
       </section>
 
       <section style={{ margin: "10px 16px 0", padding: "16px 14px 14px", background: "var(--bFFFFFF, #FFFFFF)", borderRadius: 28 }}>
@@ -382,9 +375,6 @@ export default function ScheduleWeek() {
         ))}
         {everyDay ? <span>{t("Every day: {blocks}", { blocks: everyDay })}</span> : null}
       </div>
-      <p style={{ margin: "8px 28px 0", fontSize: 12, lineHeight: 1.45, color: "var(--t5E6472, #5E6472)" }}>
-        {t("Painting snaps to 15 minutes and saves when you let go. The last block of a day runs on until the first change of the next day.")}
-      </p>
     </>
   );
 }

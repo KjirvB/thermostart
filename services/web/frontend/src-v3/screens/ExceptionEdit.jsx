@@ -173,7 +173,7 @@ function ExceptionForm({ index, original, date }) {
   const end = endParts(form.end);
   let summary;
   if (!valid) summary = t("The end has to be after the start.");
-  else if (form.end <= now) summary = t("This time is already over, so it won't change the heating.");
+  else if (form.end <= now) summary = t("Already over: no effect on the heating.");
   else summary = describe(form, model, now);
 
   // The first exception in the list wins where two overlap (as on the server).
@@ -346,8 +346,8 @@ function ExceptionForm({ index, original, date }) {
               return (
                 <p key={x.index} style={{ margin: 0 }}>
                   {x.index < selfIndex
-                    ? t("Overlaps with “{name}” ({when}). Where they overlap, “{name}” counts: it was added first.", vars)
-                    : t("Overlaps with “{name}” ({when}). Where they overlap, this one counts: it was added first.", vars)}
+                    ? t("Overlaps “{name}” ({when}), which counts there: added first.", vars)
+                    : t("Overlaps “{name}” ({when}). This one counts there: added first.", vars)}
                 </p>
               );
             })}
@@ -411,7 +411,7 @@ function ExceptionForm({ index, original, date }) {
   );
 }
 
-// "Today from 09:00 to 17:00, the house keeps Comfort 19°. Then the schedule carries on."
+// "Today from 09:00 to 17:00 · Comfort 19°"
 function describe(form, model, now) {
   const end = endParts(form.end);
   const startDay = startOfDay(form.start);
@@ -429,7 +429,7 @@ function describe(form, model, now) {
       endDate: dayLabel(end.day, now, true),
     });
   }
-  return t("{when}, the house keeps {program}. Then the schedule carries on.", { when, program: programLabel(model, form.key) });
+  return t("{when} · {program}", { when, program: programLabel(model, form.key) });
 }
 
 function TimeRow({ label, divider = false, children }) {

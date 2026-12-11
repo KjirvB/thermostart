@@ -7,14 +7,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { t } from "../i18n.js";
 import { useStore } from "../store.jsx";
-import { dayBlocks, minuteOfDay, program, programAt, WEEK_MINUTES, weekday } from "../schedule.js";
+import { dayBlocks, minuteOfDay, program, programAt, weekday } from "../schedule.js";
 import { dayName } from "../format.js";
 import {
   applyBlock,
   clock,
   dayTitle,
   parseDay,
-  programLabel,
   programName,
   programTemp,
   sameWeek,
@@ -100,19 +99,8 @@ function BlockForm({ route }) {
     if (valid) save(build(false));
   };
 
-  // What fills a gap left by shortening the block: the program before it.
-  const gapKey = orig ? programAt(week, (day * 1440 + orig.start - 1 + WEEK_MINUTES) % WEEK_MINUTES) : null;
   const lasts = { h: Math.floor(length / 60), m: length % 60 };
-  let note;
-  if (!valid) note = t("The end has to be after the start.");
-  else if (form.end > 1440)
-    note = t("Lasts {h} h {m} min. At the end, the next block's program takes over on {day}.", { ...lasts, day: dayName(nextDay) });
-  else if (orig)
-    note = t("Lasts {h} h {m} min. At the end, the next block's program takes over; if you leave a gap, it becomes {program}.", {
-      ...lasts,
-      program: programLabel(model, gapKey),
-    });
-  else note = t("Lasts {h} h {m} min. At the end, the next block's program takes over.", lasts);
+  const note = valid ? t("Lasts {h} h {m} min", lasts) : t("The end has to be after the start.");
 
   const setStart = (start) =>
     setForm((f) => ({ ...f, start, end: Math.min(f.end, start + MAX_LENGTH) }));

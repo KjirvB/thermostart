@@ -6,6 +6,7 @@
 import React, { useState } from "react";
 import { t } from "../i18n.js";
 import { DEAD, boilerFlags, f88 } from "../boiler.js";
+import { InfoButton } from "./ui.jsx";
 
 // ── values ──
 
@@ -59,7 +60,8 @@ function FlameIcon({ active }) {
 }
 
 // A card in the style of the design's notices (detecting, lost, on/off).
-export function BoilerNotice({ title, tone, children, first = true }) {
+// `info`: the longer explanation, behind an ⓘ next to the title.
+export function BoilerNotice({ title, tone, info, children, first = true }) {
   const red = tone === "red";
   return (
     <section
@@ -70,7 +72,14 @@ export function BoilerNotice({ title, tone, children, first = true }) {
         borderRadius: 24,
       }}
     >
-      <h2 style={{ margin: 0, ...noticeTitle, color: red ? "var(--t8A1C1C, #8A1C1C)" : undefined }}>{title}</h2>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <h2 style={{ margin: 0, ...noticeTitle, color: red ? "var(--t8A1C1C, #8A1C1C)" : undefined }}>{title}</h2>
+        {info ? (
+          <span style={{ margin: "-12px -12px -12px 0", display: "flex" }}>
+            <InfoButton title={title}>{info}</InfoButton>
+          </span>
+        ) : null}
+      </div>
       {children}
     </section>
   );
@@ -144,7 +153,7 @@ export function BoilerFault({ model }) {
       <p role="alert" style={noticeText}>
         {code !== null ? t("Error code {code}.", { code }) : t("The boiler sends no error code.")}
         {f.id5 ? ` ${t("Fault details (OpenTherm ID 5): {id5}.", { id5: f.id5 })}` : ""}{" "}
-        {t("The boiler's own display or manual says what it means.")}
+        {t("See the boiler's display or manual.")}
       </p>
     </BoilerNotice>
   );
@@ -180,8 +189,8 @@ export function BoilerWater({ model }) {
       {asked !== null ? (
         <p style={{ margin: "10px 0 0", fontSize: 13, lineHeight: 1.45, color: "var(--t3A3F4B, #3A3F4B)" }}>
           {asked > 0
-            ? fill(t("The thermostat asks the boiler for {temp} water right now."), { temp: <b>{degShort(asked)}</b> })
-            : t("The thermostat doesn't ask the boiler for warm water right now.")}
+            ? fill(t("Asked for {temp}"), { temp: <b>{degShort(asked)}</b> })
+            : t("No heat asked")}
         </p>
       ) : null}
     </section>
@@ -240,7 +249,6 @@ function hotWaterTile(model) {
     label: t("Hot water"),
     value: t("set to {temp}", { temp: degShort(setpoint) }),
     sub: flowText,
-    note: flow !== null && !running ? t("Shows litres per minute while a tap runs") : "",
   };
 }
 
@@ -248,7 +256,7 @@ function outsideTile(model) {
   if (model.outside_source === "boiler") {
     const v = value(model, 27);
     if (v === null) return null;
-    return { label: t("Outside"), value: degShort(v), sub: t("Boiler's outside sensor"), note: t("Used instead of the weather service") };
+    return { label: t("Outside"), value: degShort(v), sub: t("Boiler's outside sensor") };
   }
   if (model.outside_source === "weather") {
     const tenths = model.outside_temperature;
@@ -271,8 +279,7 @@ export function BoilerTiles({ model }) {
     tiles.push({
       label: t("Flame size"),
       value: `${Math.round(modulation)}%`,
-      sub: t("between lowest and highest output"),
-      note: t("0% with the flame on means lowest output"),
+      sub: t("0% = lowest output"),
     });
   }
   const hot = hotWaterTile(model);
@@ -298,7 +305,7 @@ export function BoilerTiles({ model }) {
 
 // Per ID that backs a card: the wording for "no" and for "zero".
 const MISSING = [
-  [17, "flame size", "flame size (always 0%, even when heating up from cold)"],
+  [17, "flame size", "flame size (always 0%)"],
   [26, "hot water temperature", "hot water temperature (always 0)"],
   [18, "water pressure", "water pressure"],
   [25, "the temperature of the water going out", "the temperature of the water going out"],
@@ -319,7 +326,7 @@ export function BoilerMissing({ model }) {
     <section style={{ margin: "12px 16px 0", padding: "14px 16px", background: "var(--bFFFFFF, #FFFFFF)", borderRadius: 20 }}>
       <h2 style={sectionTitle}>{t("This boiler doesn't report")}</h2>
       <p style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.5, color: "var(--t3A3F4B, #3A3F4B)" }}>
-        {sentence} {items.length > 1 ? t("Check those on the boiler's own display.") : t("Check it on the boiler's own display.")}
+        {sentence} {t("See the boiler's display.")}
       </p>
     </section>
   );

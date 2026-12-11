@@ -20,6 +20,7 @@ import {
   SettingsSegmented,
   SettingsSwitch,
 } from "../components/SettingsControls.jsx";
+import { InfoButton } from "../components/ui.jsx";
 
 // The thermostat's languages. Names are shown in their own language, so they
 // are not translated; the app itself has text for the languages in i18n.js.
@@ -63,7 +64,6 @@ export default function Settings({ theme }) {
         <h1 className="ts-h1" style={{ marginTop: 2 }}>
           {t("Settings")}
         </h1>
-        <p className="ts-sub">{t("Changes go to the thermostat at its next check-in, every few seconds.")}</p>
       </header>
       <WallThermostat />
       <WhilePaused />
@@ -330,17 +330,13 @@ function ThisApp({ theme }) {
           />
           {theme === "christmas" ? (
             <p className="ts-note" style={{ marginTop: 8 }}>
-              {t("The Christmas colours are on now; this applies when they're off.")}
+              {t("Applies when the Christmas colours are off.")}
             </p>
           ) : null}
         </div>
         <div style={{ padding: "12px 0", borderBottom: DIVIDER }}>
           <div style={ROW_TITLE}>{t("Christmas surprise")}</div>
-          <div style={ROW_SUB}>
-            {t(
-              "Turns up by itself in December: a snowy night on Home, a snowman who melts when you turn the heat up. Tap the house to shake the snow."
-            )}
-          </div>
+          <div style={ROW_SUB}>{t("Snow and a snowman on Home")}</div>
           <SettingsSegmented
             label={t("Christmas surprise")}
             value={prefs.christmas}
@@ -382,13 +378,8 @@ function HistoryData() {
   const shrinks = valid && draft !== 0 && (saved === 0 || draft < saved);
   const warning =
     saved === 0
-      ? t("Keeping {n} days deletes every message older than that. History loses that time. This can't be undone.", {
-          n: draft,
-        })
-      : t("Keeping {n} days deletes the oldest {d} days of messages. History loses that time. This can't be undone.", {
-          n: draft,
-          d: saved - draft,
-        });
+      ? t("Deletes every message older than {n} days. This can't be undone.", { n: draft })
+      : t("Deletes the oldest {d} days of messages. This can't be undone.", { d: saved - draft });
 
   const submit = async () => {
     if (!valid) return;
@@ -664,10 +655,17 @@ function Firmware() {
           <span style={{ color: MUTED }}>{t("Server")}</span>
           <span style={{ fontWeight: 500 }}>{model.server_version ? t("version {n}", { n: model.server_version }) : "—"}</span>
         </div>
-        <p style={{ margin: "12px 0 0", fontSize: 12, lineHeight: 1.45, color: MUTED }}>
-          {t("A download is made for your hardware and has this server's address written in, so a flashed thermostat finds its way back.")}
-        </p>
-        <div style={{ marginTop: 10, display: "grid", gridTemplateColumns: "2fr 1fr", gap: 8 }}>
+        <div style={{ marginTop: 4, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>{t("Download")}</span>
+          <span style={{ marginRight: -12, display: "flex" }}>
+            <InfoButton title={t("Firmware download")}>
+              <p>
+                {t("A download is made for your hardware and has this server's address written in, so a flashed thermostat finds its way back.")}
+              </p>
+            </InfoButton>
+          </span>
+        </div>
+        <div style={{ marginTop: 2, display: "grid", gridTemplateColumns: "2fr 1fr", gap: 8 }}>
           <label style={fieldLabel}>
             {t("Server address")}
             <input
@@ -706,7 +704,7 @@ function Firmware() {
         </button>
         {addressChanged ? (
           <p className="ts-note" style={{ marginTop: 8 }}>
-            {t("Save the address first: a download uses the saved one.")}
+            {t("Save the address before downloading.")}
           </p>
         ) : null}
         {hw ? (

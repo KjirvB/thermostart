@@ -9,6 +9,7 @@ import { t } from "../i18n.js";
 import { useStore } from "../store.jsx";
 import { hasHotWaterControl, PROGRAMS } from "../schedule.js";
 import { programName } from "../components/ScheduleParts.jsx";
+import { InfoButton } from "../components/ui.jsx";
 
 const DELAY = 600;
 const PROGRAM_RANGE = [50, 300]; // tenths
@@ -186,25 +187,24 @@ export default function Programs() {
           );
         })}
       </section>
-      {hotWater ? (
-        <p style={{ margin: "10px 28px 0", fontSize: 12, lineHeight: 1.5, color: "var(--t5E6472, #5E6472)" }}>
-          {withBold(
-            t(
-              "{ready} keeps hot water available: faster at the tap, more gas. {saving} heats it only when needed. With a combi boiler that means a short wait at the tap; with a hot water tank, the tank may cool down. It depends on the boiler."
-            ),
-            { ready, saving }
+      <div style={{ margin: "2px 16px 0 28px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 12, color: "var(--t5E6472, #5E6472)" }}>
+        <span>{hotWater ? t("Hot water per program") : t("Hot water needs OpenTherm")}</span>
+        <InfoButton title={t("Hot water")}>
+          {hotWater ? (
+            <>
+              <p>{withBold(t("{ready} keeps hot water available: faster at the tap, more gas. {saving} heats it only when needed."), { ready, saving })}</p>
+              <p>{withBold(t("With a combi boiler, {saving} means a short wait at the tap; with a tank, the tank may cool down."), { saving })}</p>
+            </>
+          ) : (
+            <p>{t("Hot water choices need the thermostat to talk OpenTherm with the boiler, on firmware from 2014-08-25 or newer.")}</p>
           )}
-        </p>
-      ) : (
-        <p style={{ margin: "10px 28px 0", fontSize: 12, lineHeight: 1.5, color: "var(--t5E6472, #5E6472)" }}>
-          {t("Hot water choices need the thermostat to talk OpenTherm with the boiler, on firmware from 2014-08-25 or newer.")}
-        </p>
-      )}
+        </InfoButton>
+      </div>
 
-      <section style={{ margin: "14px 16px 0", padding: "14px 16px", background: "var(--bE6E8EE, #E6E8EE)", borderRadius: 24 }}>
+      <section style={{ margin: "4px 16px 0", padding: "14px 16px", background: "var(--bE6E8EE, #E6E8EE)", borderRadius: 24 }}>
         <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{t("When paused")}</h2>
         <div style={{ fontSize: 12, color: "var(--t3A3F4B, #3A3F4B)", marginTop: 2 }}>
-          {t("Held while paused: the Pause button on Home, or the house button on the wall unit. 5–20°.")}
+          {t("5–20°")}
         </div>
         <div style={{ marginTop: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
           <div style={{ display: "flex", alignItems: "center", background: "var(--bFFFFFF, #FFFFFF)", borderRadius: 14 }}>

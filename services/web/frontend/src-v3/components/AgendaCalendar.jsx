@@ -125,7 +125,7 @@ export function AgendaCalendar({ year, month, selected, now, exceptions, onMonth
         style={{ margin: "6px 28px 0", display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: MUTED }}
       >
         <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--t17181C, #17181C)" }} />
-        {t("has an exception · tap a day to see it")}
+        {t("has an exception")}
       </div>
     </>
   );

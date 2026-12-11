@@ -5,7 +5,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { t } from "../i18n.js";
 import { useStore } from "../store.jsx";
-import { Header, Icon } from "../components/ui.jsx";
+import { Header, Icon, InfoButton } from "../components/ui.jsx";
 import { MUTED, SettingsCard, SettingsLabel } from "../components/SettingsControls.jsx";
 
 export default function Account() {
@@ -24,13 +24,18 @@ export default function Account() {
       <Location />
 
       <SettingsLabel>{t("Password")}</SettingsLabel>
-      <SettingsCard style={{ padding: "14px 16px", display: "flex", gap: 12 }}>
-        <Icon name="lock" size={20} style={{ color: "var(--ss17181C, #17181C)", marginTop: 2 }} />
-        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--t3A3F4B, #3A3F4B)" }}>
-          {t(
-            "Your password is also the key the thermostat uses to lock its messages to the server. Changing it only here would cut the thermostat off, so the app doesn't offer it."
-          )}
+      <SettingsCard style={{ padding: "4px 4px 4px 16px", display: "flex", alignItems: "center", gap: 12 }}>
+        <Icon name="lock" size={20} style={{ color: "var(--ss17181C, #17181C)", flexShrink: 0 }} />
+        <p style={{ margin: 0, flex: 1, fontSize: 13, lineHeight: 1.5, color: "var(--t3A3F4B, #3A3F4B)" }}>
+          {t("Password can't be changed here")}
         </p>
+        <InfoButton title={t("Password")}>
+          <p>
+            {t(
+              "Your password is also the key the thermostat uses to lock its messages to the server. Changing it only here would cut the thermostat off, so the app doesn't offer it."
+            )}
+          </p>
+        </InfoButton>
       </SettingsCard>
 
       <section style={{ margin: "18px 16px 0" }}>
@@ -178,7 +183,7 @@ function Location() {
           </label>
         </div>
         <p className="ts-note">
-          {t("Sets the thermostat's clock to the city's time zone and where the outside temperature comes from.")}
+          {t("Sets the clock and outside temperature")}
         </p>
         {loadFailed ? (
           <div className="ts-alert" role="alert">

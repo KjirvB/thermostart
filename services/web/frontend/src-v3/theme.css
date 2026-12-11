@@ -250,3 +250,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 
 /* screen readers only */
 .ts-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* InfoButton sheets */
+.ts-info { padding: 4px 24px 8px; }
+.ts-info p { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: var(--t3A3F4B, #3A3F4B); }

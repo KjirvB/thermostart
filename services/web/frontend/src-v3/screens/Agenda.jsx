@@ -144,7 +144,7 @@ function NowSection({ model, items, now, onEnd }) {
         </div>
       ) : (
         <div style={{ ...CARD, padding: 16, fontSize: 14, color: SOFT }}>
-          {t("Nothing special right now. The schedule is in charge.")}
+          {t("Nothing now: the schedule is in charge.")}
         </div>
       )}
     </section>
@@ -169,7 +169,7 @@ function NowCard({ model, item, now, overruledBy, onEnd }) {
       </div>
       {overruledBy ? (
         <div style={{ marginTop: 4, fontSize: 12, color: SOFT }}>
-          {t("Overlaps with “{name}”, which was added first and counts now.", { name: overruledBy })}
+          {t("“{name}” counts now: added first.", { name: overruledBy })}
         </div>
       ) : null}
       <div aria-hidden="true" style={{ marginTop: 12, height: 6, borderRadius: 3, background: "rgba(23,24,28,0.12)" }}>
@@ -447,7 +447,7 @@ function EmptyState() {
     <section style={{ ...CARD, margin: "16px 16px 0", padding: "24px 20px", textAlign: "center" }}>
       <h2 style={{ margin: 0, fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 600 }}>{t("Nothing planned")}</h2>
       <p style={{ margin: "8px 0 0", fontSize: 14, lineHeight: 1.5, color: SOFT }}>
-        {t("Add a one-off change for a holiday, a day working from home or guests. Afterwards the schedule simply carries on.")}
+        {t("For a holiday, guests or a day at home.")}
       </p>
       <a
         href="#/agenda/edit"

@@ -153,9 +153,6 @@ export default {
   "Following {program} until {time}": "Schema: {program} tot {time}",
   "Then {program} for the night": "Daarna {program} voor de nacht",
   "Then {program}": "Daarna {program}",
-  "Stays until you change it or go back to the schedule.": "Blijft tot je het wijzigt of teruggaat naar het schema.",
-  "The schedule takes over again at its next switch.": "Bij de volgende wissel neemt het schema het weer over.",
-  "At {time} the schedule takes over again with {program}.": "Vanaf {time} neemt het schema het weer over met {program}.",
   agenda: "agenda",
   "from {time} yesterday": "vanaf gisteren {time}",
   "from {day} {time}": "vanaf {day} {time}",
@@ -181,14 +178,9 @@ export default {
   "Target temperature, 5 to 30 degrees": "Doeltemperatuur, 5 tot 30 graden",
   "{temp} degrees": "{temp} graden",
   "Pause temperature": "Pauzetemperatuur",
-  "5–20° · applies within a minute": "5–20° · actief binnen een minuut",
   "Pause temperature half a degree cooler": "Pauzetemperatuur halve graad kouder",
   "Pause temperature half a degree warmer": "Pauzetemperatuur halve graad warmer",
-  "To heat now, resume the schedule. Setting a temperature would also end the pause.":
-    "Wil je nu verwarmen? Hervat dan het schema. Een temperatuur instellen beëindigt ook de pauze.",
   "Keep {temp}": "{temp} vasthouden",
-  "How long": "Hoe lang",
-  "On the thermostat": "Op de thermostaat",
   "Resume schedule": "Schema hervatten",
   Pause: "Pauze",
   "Back to schedule": "Terug naar schema",
@@ -203,10 +195,8 @@ export default {
   target: "doel",
   "Couldn't load the temperatures": "Kon de temperaturen niet laden",
   "No data yet": "Nog geen gegevens",
-  "Saving thermostat messages is off. Turn it on and the chart shows everything saved, earlier data included.":
-    "Thermostaatberichten opslaan staat uit. Zet het aan en de grafiek toont alles wat is opgeslagen, ook eerdere gegevens.",
-  "Nothing has been saved for this period yet. The chart fills in as the thermostat reports.":
-    "Voor deze periode is nog niets opgeslagen. De grafiek vult zich zodra de thermostaat gegevens doorgeeft.",
+  "Saving thermostat messages is off.": "Thermostaatberichten opslaan staat uit.",
+  "Nothing saved for this period yet.": "Nog niets opgeslagen voor deze periode.",
   "Open Settings": "Instellingen openen",
   "Worth knowing": "Goed om te weten",
   "Room temperature against target.": "Kamertemperatuur tegenover de doeltemperatuur.",
@@ -233,8 +223,8 @@ export default {
   "Warmest day inside, {v} on average": "Warmste dag binnen, gemiddeld {v}",
   "Coolest day inside, {v} on average": "Koelste dag binnen, gemiddeld {v}",
   "Coldest: {v} on average between {from} and {to}": "Koudst: gemiddeld {v} tussen {from} en {to}",
-  "More than half a degree under target for {time} in total, warm-ups included":
-    "In totaal {time} meer dan een halve graad onder de doeltemperatuur, opwarmen meegerekend",
+  "Over half a degree under target for {time}, warm-ups included":
+    "{time} meer dan een halve graad onder de doeltemperatuur, opwarmen meegerekend",
   "Never more than half a degree under target": "Nooit meer dan een halve graad onder de doeltemperatuur",
   "the heating": "de verwarming",
   "1 minute": "1 minuut",
@@ -259,8 +249,6 @@ export default {
   "Blocks on {day}": "Blokken op {day}",
   "Drag it, or use the arrow keys, to move it in 15-minute steps. Enter opens the block.":
     "Sleep, of gebruik de pijltjestoetsen, om in stappen van 15 minuten te verschuiven. Enter opent het blok.",
-  "Tap a block to change it, drag a time to move it. Changes save straight away. One-off changes live in Agenda.":
-    "Tik op een blok om het te wijzigen, sleep een tijd om die te verschuiven. Wijzigingen worden meteen opgeslagen. Eenmalige wijzigingen staan in Agenda.",
   Programs: "Programma's",
   "Temperatures & hot water →": "Temperaturen & warm water →",
   "{from}–{to} · carried over from {day} {time}": "{from}–{to} · vanaf {day} {time}",
@@ -277,26 +265,15 @@ export default {
   "{program} on {day}, {from}–{to}.": "{program} op {day}, {from}–{to}.",
   Undo: "Ongedaan maken",
   "Can't undo: the schedule has changed since.": "Kan niet ongedaan maken: het schema is intussen gewijzigd.",
-  "Tap a block to change it exactly, or drag its edges to make it longer or shorter.":
-    "Tik op een blok om het precies aan te passen, of sleep de randen om het langer of korter te maken.",
-  "Drag across hours to clear them back to {program}.": "Sleep over uren om ze terug te zetten naar {program}.",
-  "Drag across hours to fill them with {program}. Drag again with another program to paint over it.":
-    "Sleep over uren om ze te vullen met {program}. Sleep opnieuw met een ander programma om eroverheen te schilderen.",
+  "Drag across the hours": "Sleep over de uren",
   "The whole week": "De hele week",
   Tool: "Gereedschap",
   Select: "Selecteren",
   Clear: "Wissen",
   "Every day: {blocks}": "Elke dag: {blocks}",
-  "Painting snaps to 15 minutes and saves when you let go. The last block of a day runs on until the first change of the next day.":
-    "Schilderen gaat per 15 minuten en wordt opgeslagen zodra je loslaat. Het laatste blok van een dag loopt door tot de eerste wissel van de volgende dag.",
   "{program} · {from} – {to} · {length}": "{program} · {from} – {to} · {length}",
   "The end has to be after the start.": "Het einde moet na het begin liggen.",
-  "Lasts {h} h {m} min. At the end, the next block's program takes over on {day}.":
-    "Duurt {h} uur {m} min. Daarna neemt het volgende blok het over, op {day}.",
-  "Lasts {h} h {m} min. At the end, the next block's program takes over; if you leave a gap, it becomes {program}.":
-    "Duurt {h} uur {m} min. Daarna neemt het volgende blok het over; laat je een gat, dan wordt dat {program}.",
-  "Lasts {h} h {m} min. At the end, the next block's program takes over.":
-    "Duurt {h} uur {m} min. Daarna neemt het volgende blok het over.",
+  "Lasts {h} h {m} min": "Duurt {h} uur {m} min",
   Starts: "Begint",
   Ends: "Eindigt",
   "Edit block · {day}": "Blok bewerken · {day}",
@@ -316,13 +293,16 @@ export default {
   "Hot water for {name}: {state}": "Warm water bij {name}: {state}",
   "{name} cooler": "{name} kouder",
   "{name} warmer": "{name} warmer",
-  "{ready} keeps hot water available: faster at the tap, more gas. {saving} heats it only when needed. With a combi boiler that means a short wait at the tap; with a hot water tank, the tank may cool down. It depends on the boiler.":
-    "{ready} houdt warm water beschikbaar: sneller warm aan de kraan, meer gas. {saving} verwarmt het alleen als het nodig is. Bij een combiketel betekent dat even wachten aan de kraan; bij een boiler kan het water in de boiler afkoelen. Het hangt af van de ketel.",
+  "Hot water per program": "Warm water per programma",
+  "Hot water needs OpenTherm": "Warm water kiezen kan alleen met OpenTherm",
+  "{ready} keeps hot water available: faster at the tap, more gas. {saving} heats it only when needed.":
+    "{ready} houdt warm water beschikbaar: sneller warm aan de kraan, meer gas. {saving} verwarmt het alleen als het nodig is.",
+  "With a combi boiler, {saving} means a short wait at the tap; with a tank, the tank may cool down.":
+    "Bij een combiketel betekent {saving} even wachten aan de kraan; bij een boiler kan het water in de boiler afkoelen.",
   "Hot water choices need the thermostat to talk OpenTherm with the boiler, on firmware from 2014-08-25 or newer.":
     "Keuzes voor warm water werken alleen als de thermostaat OpenTherm spreekt met de ketel, met firmware van 2014-08-25 of nieuwer.",
   "When paused": "Tijdens pauze",
-  "Held while paused: the Pause button on Home, or the house button on the wall unit. 5–20°.":
-    "Geldt tijdens een pauze: de knop Pauze op het startscherm, of de huisknop op de thermostaat. 5–20°.",
+  "5–20°": "5–20°",
   "Pause temperature cooler": "Pauzetemperatuur kouder",
   "Pause temperature warmer": "Pauzetemperatuur warmer",
   "Hot water: {state}": "Warm water: {state}",
@@ -331,9 +311,8 @@ export default {
   "One-off changes to the schedule": "Eenmalige wijzigingen in het schema",
   "+ New": "+ Nieuw",
   Now: "Nu",
-  "Nothing special right now. The schedule is in charge.": "Nu niets bijzonders. Het schema bepaalt.",
-  "Overlaps with “{name}”, which was added first and counts now.":
-    "Overlapt met “{name}”, die eerder is toegevoegd en nu voorgaat.",
+  "Nothing now: the schedule is in charge.": "Nu niets: het schema bepaalt.",
+  "“{name}” counts now: added first.": "“{name}” gaat nu voor: eerder toegevoegd.",
   "End now": "Nu beëindigen",
   "Coming up": "Aankomend",
   "Nothing coming up.": "Niets gepland.",
@@ -345,13 +324,11 @@ export default {
   "Keep them": "Bewaren",
   "Remove past exceptions": "Voorbije uitzonderingen verwijderen",
   "Nothing planned": "Niets gepland",
-  "Add a one-off change for a holiday, a day working from home or guests. Afterwards the schedule simply carries on.":
-    "Voeg een eenmalige wijziging toe voor een vakantie, een dag thuiswerken of bezoek. Daarna gaat het schema gewoon verder.",
+  "For a holiday, guests or a day at home.": "Voor een vakantie, bezoek of een dag thuis.",
   "Add an exception": "Uitzondering toevoegen",
   "Previous month": "Vorige maand",
   "Next month": "Volgende maand",
   "has an exception": "heeft een uitzondering",
-  "has an exception · tap a day to see it": "heeft een uitzondering · tik op een dag om die te zien",
   "agenda: {name}": "agenda: {name}",
   "from {time} the day before": "vanaf {time} de dag ervoor",
   "from {date} {time}": "vanaf {date} {time}",
@@ -368,8 +345,7 @@ export default {
   "Back to the agenda": "Terug naar de agenda",
   "This exception was changed somewhere else. Open it again to edit it.":
     "Deze uitzondering is ergens anders gewijzigd. Open hem opnieuw om hem te bewerken.",
-  "This time is already over, so it won't change the heating.":
-    "Deze tijd is al voorbij, dus de verwarming verandert er niet door.",
+  "Already over: no effect on the heating.": "Al voorbij: geen effect op de verwarming.",
   "Quick start": "Snelkeuze",
   "Name (optional)": "Naam (optioneel)",
   "e.g. Christmas at the parents": "bijv. kerst bij de ouders",
@@ -378,10 +354,10 @@ export default {
   "Start time": "Begintijd",
   "End date": "Einddatum",
   "End time": "Eindtijd",
-  "Overlaps with “{name}” ({when}). Where they overlap, “{name}” counts: it was added first.":
-    "Overlapt met “{name}” ({when}). Waar ze overlappen, gaat “{name}” voor: die is eerder toegevoegd.",
-  "Overlaps with “{name}” ({when}). Where they overlap, this one counts: it was added first.":
-    "Overlapt met “{name}” ({when}). Waar ze overlappen, gaat deze voor: die is eerder toegevoegd.",
+  "Overlaps “{name}” ({when}), which counts there: added first.":
+    "Overlapt met “{name}” ({when}), die daar voorgaat: eerder toegevoegd.",
+  "Overlaps “{name}” ({when}). This one counts there: added first.":
+    "Overlapt met “{name}” ({when}). Deze gaat daar voor: eerder toegevoegd.",
   "Add to agenda": "Toevoegen aan agenda",
   "Delete this exception?": "Deze uitzondering verwijderen?",
   "“{name}” ({when}) is taken off the agenda.": "“{name}” ({when}) wordt uit de agenda gehaald.",
@@ -389,8 +365,7 @@ export default {
   "Tomorrow from {start} to {end}": "Morgen van {start} tot {end}",
   "On {date} from {start} to {end}": "Op {date} van {start} tot {end}",
   "From {date} {start} until {endDate} {end}": "Van {date} {start} tot {endDate} {end}",
-  "{when}, the house keeps {program}. Then the schedule carries on.":
-    "{when} blijft het huis op {program}. Daarna gaat het schema verder.",
+  "{when} · {program}": "{when} · {program}",
 
   // ── Boiler ──
   Live: "Live",
@@ -408,19 +383,20 @@ export default {
     "Spreekt je ketel OpenTherm? Herstart de thermostaat: die zoekt alleen in de eerste minuut na het opstarten naar OpenTherm.",
   "Heating switched on": "Verwarming aan",
   "From the thermostat's boiler output": "Via de ketelaansluiting van de thermostaat",
-  "It keeps trying to reconnect. What the boiler does meanwhile depends on the boiler, so look at its own display. If it doesn't come back, check the wires between thermostat and boiler.":
-    "Hij blijft opnieuw verbinding zoeken. Wat de ketel intussen doet, verschilt per ketel: kijk dus op het display van de ketel zelf. Komt de verbinding niet terug, controleer dan de draden tussen thermostaat en ketel.",
-  "The thermostat is offline. This page shows what it reported last.":
-    "De thermostaat is offline. Deze pagina toont wat hij het laatst doorgaf.",
-  "The readings show up once the boiler has reported for about two minutes.":
-    "De meetwaarden verschijnen zodra de ketel zo'n twee minuten gegevens heeft doorgegeven.",
+  "The thermostat keeps trying to reconnect. Meanwhile, the boiler's own display shows what it does.":
+    "De thermostaat blijft opnieuw verbinding zoeken. Wat de ketel intussen doet, zie je op het display van de ketel zelf.",
+  "If it doesn't come back, check the wires between thermostat and boiler.":
+    "Komt de verbinding niet terug, controleer dan de draden tussen thermostaat en ketel.",
+  "Since {time} · reconnecting…": "Sinds {time} · verbinding zoeken…",
+  "Reconnecting…": "Verbinding zoeken…",
+  "No OpenTherm, so no readings.": "Geen OpenTherm, dus geen metingen.",
+  "Takes about a minute.": "Dit duurt ongeveer een minuut.",
+  "Offline. Showing the last readings.": "Offline. Je ziet de laatste metingen.",
+  "Readings appear in about two minutes.": "Metingen verschijnen na ongeveer twee minuten.",
   "Looking for the boiler": "Op zoek naar de ketel",
   "The thermostat is checking whether the boiler talks OpenTherm. That takes about a minute after it starts; this page fills in once it knows.":
     "De thermostaat kijkt of de ketel OpenTherm spreekt. Dat duurt na het opstarten ongeveer een minuut; deze pagina vult zich zodra dat bekend is.",
   "Lost contact with the boiler": "Contact met de ketel verloren",
-  "Since {time} the thermostat hasn't heard the boiler over OpenTherm.":
-    "Sinds {time} hoort de thermostaat de ketel niet meer via OpenTherm.",
-  "The thermostat hasn't heard the boiler over OpenTherm.": "De thermostaat hoort de ketel niet meer via OpenTherm.",
   "Not heating right now": "Verwarmt nu niet",
   "Heating hot water": "Maakt warm water",
   "Heating the house": "Verwarmt het huis",
@@ -440,14 +416,12 @@ export default {
   "Error code {code}.": "Foutcode {code}.",
   "The boiler sends no error code.": "De ketel stuurt geen foutcode.",
   "Fault details (OpenTherm ID 5): {id5}.": "Storingsdetails (OpenTherm ID 5): {id5}.",
-  "The boiler's own display or manual says what it means.":
-    "Wat dat betekent, staat op het display of in de handleiding van de ketel.",
+  "See the boiler's display or manual.": "Kijk op het display of in de handleiding van de ketel.",
   "Water to the radiators": "Water naar de radiatoren",
   "Going out →": "Aanvoer →",
   "← Coming back": "← Retour",
-  "The thermostat asks the boiler for {temp} water right now.": "De thermostaat vraagt de ketel nu om water van {temp}.",
-  "The thermostat doesn't ask the boiler for warm water right now.":
-    "De thermostaat vraagt de ketel nu niet om warm water.",
+  "Asked for {temp}": "Gevraagd: {temp}",
+  "No heat asked": "Geen warmte gevraagd",
   "Water pressure": "Waterdruk",
   bar: "bar",
   "Pressure {p} bar; a heating system's safety valve usually opens at 3 bar":
@@ -456,22 +430,18 @@ export default {
   "No tap running": "Geen kraan open",
   "{n} l/min": "{n} l/min",
   "set to {temp}": "ingesteld op {temp}",
-  "Shows litres per minute while a tap runs": "Toont liters per minuut zolang er een kraan open is",
   Outside: "Buiten",
   "Boiler's outside sensor": "Buitensensor van de ketel",
-  "Used instead of the weather service": "Gebruikt in plaats van de weerdienst",
   "From the weather service": "Van de weerdienst",
   "The boiler has no outside sensor": "De ketel heeft geen buitensensor",
   "Flame size": "Vlamgrootte",
-  "between lowest and highest output": "tussen laagste en hoogste vermogen",
-  "0% with the flame on means lowest output": "0% met de vlam aan is het laagste vermogen",
+  "0% = lowest output": "0% = laagste vermogen",
   "{list} and {last}": "{list} en {last}",
   "This boiler doesn't report": "Deze ketel geeft niet door",
-  "Check it on the boiler's own display.": "Kijk daarvoor op het display van de ketel zelf.",
-  "Check those on the boiler's own display.": "Kijk daarvoor op het display van de ketel zelf.",
+  "See the boiler's display.": "Kijk op het display van de ketel.",
   // "This boiler doesn't report" list (joined into one sentence)
   "flame size": "vlamgrootte",
-  "flame size (always 0%, even when heating up from cold)": "vlamgrootte (altijd 0%, ook bij opwarmen vanuit koud)",
+  "flame size (always 0%)": "vlamgrootte (altijd 0%)",
   "hot water temperature": "warmwatertemperatuur",
   "hot water temperature (always 0)": "warmwatertemperatuur (altijd 0)",
   "water pressure": "waterdruk",
@@ -504,8 +474,6 @@ export default {
 
   // ── Settings ──
   "Thermostat {id}": "Thermostaat {id}",
-  "Changes go to the thermostat at its next check-in, every few seconds.":
-    "Wijzigingen gaan naar de thermostaat zodra die zich weer meldt, om de paar seconden.",
   Account: "Account",
   "Location, sign out": "Locatie, uitloggen",
   "(app in English)": "(app in het Engels)",
@@ -530,21 +498,19 @@ export default {
   Light: "Licht",
   Dark: "Donker",
   System: "Systeem",
-  "The Christmas colours are on now; this applies when they're off.":
-    "De kerstkleuren staan nu aan; dit geldt als ze uit staan.",
+  "Applies when the Christmas colours are off.": "Geldt als de kerstkleuren uit staan.",
   "Christmas surprise": "Kerstverrassing",
-  "Turns up by itself in December: a snowy night on Home, a snowman who melts when you turn the heat up. Tap the house to shake the snow.":
-    "Verschijnt vanzelf in december: een besneeuwde nacht op het startscherm en een sneeuwpop die smelt als je de verwarming hoger zet. Tik op het huis om de sneeuw te schudden.",
+  "Snow and a snowman on Home": "Sneeuw en een sneeuwpop op het startscherm",
   "In December": "In december",
   Always: "Altijd",
   "Switch to the v2 design": "Naar het v2-ontwerp",
   "Switch to the classic design": "Naar het klassieke ontwerp",
   forever: "altijd",
   "{n} days": "{n} dagen",
-  "Keeping {n} days deletes every message older than that. History loses that time. This can't be undone.":
-    "Met {n} dagen bewaren worden alle oudere berichten verwijderd. Geschiedenis verliest die periode. Dit kan niet ongedaan worden gemaakt.",
-  "Keeping {n} days deletes the oldest {d} days of messages. History loses that time. This can't be undone.":
-    "Met {n} dagen bewaren worden de oudste {d} dagen aan berichten verwijderd. Geschiedenis verliest die periode. Dit kan niet ongedaan worden gemaakt.",
+  "Deletes every message older than {n} days. This can't be undone.":
+    "Verwijdert alle berichten ouder dan {n} dagen. Dit kan niet ongedaan worden gemaakt.",
+  "Deletes the oldest {d} days of messages. This can't be undone.":
+    "Verwijdert de oudste {d} dagen aan berichten. Dit kan niet ongedaan worden gemaakt.",
   "History data": "Historische gegevens",
   "Save thermostat messages": "Thermostaatberichten opslaan",
   "Room, target and boiler readings. Needed for History.": "Kamer-, doel- en ketelwaarden. Nodig voor Geschiedenis.",
@@ -577,7 +543,9 @@ export default {
   "Server address": "Serveradres",
   "Port (1–65535)": "Poort (1–65535)",
   "Save address": "Adres opslaan",
-  "Save the address first: a download uses the saved one.": "Sla eerst het adres op: een download gebruikt het opgeslagen adres.",
+  "Download": "Downloaden",
+  "Firmware download": "Firmware downloaden",
+  "Save the address before downloading.": "Sla het adres op voordat je downloadt.",
   "Download firmware for hardware {n}": "Firmware downloaden voor hardware {n}",
   "Preparing the download…": "Download voorbereiden…",
   "Other hardware versions": "Andere hardwareversies",
@@ -594,8 +562,8 @@ export default {
   "Choose a country": "Kies een land",
   City: "Plaats",
   "Choose a city": "Kies een plaats",
-  "Sets the thermostat's clock to the city's time zone and where the outside temperature comes from.":
-    "Bepaalt de tijdzone van de thermostaatklok en waar de buitentemperatuur vandaan komt.",
+  "Sets the clock and outside temperature": "Bepaalt de klok en de buitentemperatuur",
+  "Password can't be changed here": "Wachtwoord wijzigen kan hier niet",
   "Couldn't load the list of places. Check your connection and try again.":
     "Kon de lijst met plaatsen niet laden. Controleer je verbinding en probeer het opnieuw.",
   "Couldn't save the location. Check your connection and try again.":
@@ -606,4 +574,5 @@ export default {
   "screen|Home": "Start",
   "Stayed cold while heating ({room} for {minutes}). Door or window open?": "Bleef koud terwijl de ketel brandde ({room}, {minutes}). Deur of raam open?",
   "Short dips: {n}": "Korte dips: {n}",
+  "About: {title}": "Uitleg: {title}",
 };

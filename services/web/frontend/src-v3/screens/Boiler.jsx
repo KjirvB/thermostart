@@ -97,13 +97,16 @@ function OnOff({ hv, since }) {
   else if (known) answer = since ? t("No, since {time}", { time: hhmm(since) }) : t("No");
   return (
     <>
-      <BoilerNotice title={t("On/off control")}>
-        <BoilerNoticeText>
-          {t("Your thermostat switches the boiler on and off, without OpenTherm. Heating follows your schedule, but the boiler sends no readings.")}
-        </BoilerNoticeText>
-        <BoilerNoticeText muted>
-          {t("Does your boiler talk OpenTherm? Restart the thermostat: it only looks for OpenTherm in the first minute after starting.")}
-        </BoilerNoticeText>
+      <BoilerNotice
+        title={t("On/off control")}
+        info={
+          <>
+            <p>{t("Your thermostat switches the boiler on and off, without OpenTherm. Heating follows your schedule, but the boiler sends no readings.")}</p>
+            <p>{t("Does your boiler talk OpenTherm? Restart the thermostat: it only looks for OpenTherm in the first minute after starting.")}</p>
+          </>
+        }
+      >
+        <BoilerNoticeText>{t("No OpenTherm, so no readings.")}</BoilerNoticeText>
       </BoilerNotice>
       {known ? (
         <section style={{ margin: "12px 16px 0", padding: "14px 16px", background: "var(--bFFFFFF, #FFFFFF)", borderRadius: 20 }}>
@@ -125,17 +128,13 @@ export default function Boiler() {
   const hvSince = useChangedAt(mode === "onoff" ? live.hv : null, timeZone);
   const lostSince = useChangedAt(mode === "lost", timeZone);
 
-  const lostText = t(
-    "It keeps trying to reconnect. What the boiler does meanwhile depends on the boiler, so look at its own display. If it doesn't come back, check the wires between thermostat and boiler."
-  );
-
   return (
     <>
       <BoilerHeader mode={mode} online={online} />
 
       {live.online === false ? (
         <p className="ts-alert warn" style={{ margin: "14px 16px 0" }}>
-          {t("The thermostat is offline. This page shows what it reported last.")}
+          {t("Offline. Showing the last readings.")}
         </p>
       ) : null}
 
@@ -145,7 +144,7 @@ export default function Boiler() {
           <BoilerFault model={model} />
           {CARD_IDS.every((id) => capability(model, id) === "unknown") ? (
             <p className="ts-alert info" style={{ margin: "12px 16px 0" }}>
-              {t("The readings show up once the boiler has reported for about two minutes.")}
+              {t("Readings appear in about two minutes.")}
             </p>
           ) : null}
           <BoilerWater model={model} />
@@ -157,20 +156,29 @@ export default function Boiler() {
       ) : null}
 
       {mode === "detecting" ? (
-        <BoilerNotice title={t("Looking for the boiler")}>
-          <BoilerNoticeText>
-            {t("The thermostat is checking whether the boiler talks OpenTherm. That takes about a minute after it starts; this page fills in once it knows.")}
-          </BoilerNoticeText>
+        <BoilerNotice
+          title={t("Looking for the boiler")}
+          info={
+            <p>{t("The thermostat is checking whether the boiler talks OpenTherm. That takes about a minute after it starts; this page fills in once it knows.")}</p>
+          }
+        >
+          <BoilerNoticeText>{t("Takes about a minute.")}</BoilerNoticeText>
         </BoilerNotice>
       ) : null}
 
       {mode === "lost" ? (
-        <BoilerNotice title={t("Lost contact with the boiler")} tone="red">
+        <BoilerNotice
+          title={t("Lost contact with the boiler")}
+          tone="red"
+          info={
+            <>
+              <p>{t("The thermostat keeps trying to reconnect. Meanwhile, the boiler's own display shows what it does.")}</p>
+              <p>{t("If it doesn't come back, check the wires between thermostat and boiler.")}</p>
+            </>
+          }
+        >
           <BoilerNoticeText>
-            {lostSince
-              ? t("Since {time} the thermostat hasn't heard the boiler over OpenTherm.", { time: hhmm(lostSince) })
-              : t("The thermostat hasn't heard the boiler over OpenTherm.")}{" "}
-            {lostText}
+            {lostSince ? t("Since {time} · reconnecting…", { time: hhmm(lostSince) }) : t("Reconnecting…")}
           </BoilerNoticeText>
         </BoilerNotice>
       ) : null}

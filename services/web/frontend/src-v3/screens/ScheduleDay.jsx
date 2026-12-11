@@ -172,9 +172,6 @@ export default function ScheduleDay({ route }) {
           </div>
         </div>
       </section>
-      <p style={{ margin: "10px 28px 0", fontSize: 12, lineHeight: 1.45, color: "var(--t5E6472, #5E6472)" }}>
-        {t("Tap a block to change it, drag a time to move it. Changes save straight away. One-off changes live in Agenda.")}
-      </p>
 
       <section style={{ padding: "12px 24px 0" }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13, marginBottom: 8 }}>
