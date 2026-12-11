@@ -37,42 +37,53 @@ function hmFromSlot(slot) {
   return [Math.floor(total / 60), total % 60];
 }
 
+// The thermostat's week is one loop: a program runs until the next transition,
+// across midnight and from Sunday into Monday (models.py:get_std_week_predefined_label).
+// So a day starts with the program the previous day ended with, not with "pause".
 export function transitionsToWeek(transitions) {
   const week = [[], [], [], [], [], [], []];
+  const all = (transitions || [])
+    .filter((t) => Array.isArray(t.start) && t.start[0] >= 0 && t.start[0] < 7)
+    .map((t) => ({ day: t.start[0], slot: slotFromHM(t.start[1], t.start[2]), pgm: t.temperature }))
+    .sort((a, b) => a.day - b.day || a.slot - b.slot);
+  // Before the first transition of the week, the last one is still running.
+  let carry = all.length ? all[all.length - 1].pgm : "pause";
   for (let d = 0; d < 7; d++) {
-    const trans = (transitions || [])
-      .filter((t) => Array.isArray(t.start) && t.start[0] === d)
-      .map((t) => ({ slot: slotFromHM(t.start[1], t.start[2]), pgm: t.temperature }))
-      .sort((a, b) => a.slot - b.slot);
     let prevSlot = 0;
-    let prevPgm = "pause"; // default before first transition (mirrors models.py:get_std_week_predefined_label)
-    for (const t of trans) {
+    let prevPgm = carry;
+    for (const t of all.filter((x) => x.day === d)) {
       if (t.slot > prevSlot) week[d].push({ start: prevSlot, end: t.slot, pgm: prevPgm });
-      prevSlot = t.slot;
+      prevSlot = Math.max(prevSlot, t.slot);
       prevPgm = t.pgm;
     }
     if (prevSlot < 96) week[d].push({ start: prevSlot, end: 96, pgm: prevPgm });
+    carry = prevPgm;
   }
   return week;
 }
 
 export function weekToTransitions(week) {
+  const days = [];
+  for (let d = 0; d < 7; d++) days.push((week[d] || []).slice().sort((a, b) => a.start - b.start));
+  // What runs into Monday 00:00: the end of the last day that has blocks.
+  let running = "pause";
+  for (let d = 6; d >= 0; d--) {
+    if (days[d].length) { running = days[d][days[d].length - 1].pgm; break; }
+  }
   const out = [];
   for (let d = 0; d < 7; d++) {
-    const blocks = (week[d] || []).slice().sort((a, b) => a.start - b.start);
-    let prevPgm = null;
-    for (const b of blocks) {
-      if (b.pgm === prevPgm) continue;
+    for (const b of days[d]) {
+      // Only a change needs a transition. A day that starts with another program
+      // than the previous day ended with gets one at 00:00, or the thermostat
+      // carries the previous program on into the night.
+      if (b.pgm === running) continue;
       const [h, m] = hmFromSlot(b.start);
-      // first transition of the day at slot 0 with default "pause" is implied; skip emitting if it just confirms the default
-      if (prevPgm === null && b.start === 0 && b.pgm === "pause") {
-        prevPgm = "pause";
-        continue;
-      }
       out.push({ start: [d, h, m], temperature: b.pgm });
-      prevPgm = b.pgm;
+      running = b.pgm;
     }
   }
+  // One program all week: an empty list would mean "pause" on the server.
+  if (!out.length && running !== "pause") out.push({ start: [0, 0, 0], temperature: running });
   return out;
 }
 
@@ -225,6 +236,8 @@ const initialState = {
   // Bumped on every socket reconnect so components owning their own server-fetched data
   // (e.g. history graph) can include this in useEffect deps to refresh after a gap.
   reconnectEpoch: 0,
+  // Time of the last failed save (shown as a short message), or 0.
+  saveError: 0,
 };
 
 function reducer(state, action) {
@@ -367,6 +380,16 @@ export function useStore() {
     return off;
   }, []);
 
+  // A failed save used to fail silently while the screen kept showing the
+  // change. Say so, and reload what the server really has.
+  const saveFailed = (err) => {
+    console.error(err);
+    dispatch({ type: "patch", patch: { saveError: Date.now() } });
+    fetchModel()
+      .then((m) => dispatch({ type: "hydrate", model: m }))
+      .catch((e) => console.error("model refetch after failed save", e));
+  };
+
   // Mutators
   const actions = {
     async setTargetC(c) {
@@ -375,7 +398,7 @@ export function useStore() {
       try {
         await putThermostat({ target_temperature: rounded });
       } catch (e) {
-        console.error(e);
+        saveFailed(e);
       }
     },
     async pause() {
@@ -383,14 +406,14 @@ export function useStore() {
       // (target_temperature from the server) replaces it on its next poll.
       const patch = { source: SRC_PAUSE, targetC: stateRef.current.pauseSetpoint / 10 };
       dispatch({ type: "patch", patch });
-      try { await pauseDevice(); } catch (e) { console.error(e); }
+      try { await pauseDevice(); } catch (e) { saveFailed(e); }
     },
     async unpause() {
       const patch = { source: SRC_STD_WEEK };
       const c = computePresetTargetC(stateRef.current, SRC_STD_WEEK);
       if (c != null) patch.targetC = c;
       dispatch({ type: "patch", patch });
-      try { await unpauseDevice(); } catch (e) { console.error(e); }
+      try { await unpauseDevice(); } catch (e) { saveFailed(e); }
     },
     setWeekLocal(week) {
       dispatch({ type: "setWeek", week });
@@ -403,7 +426,7 @@ export function useStore() {
           if (c != null) dispatch({ type: "patch", patch: { targetC: c } });
         }
       } catch (e) {
-        console.error(e);
+        saveFailed(e);
       }
     },
     async setWeek(week) {
@@ -415,7 +438,7 @@ export function useStore() {
           if (c != null) dispatch({ type: "patch", patch: { targetC: c } });
         }
       } catch (e) {
-        console.error(e);
+        saveFailed(e);
       }
     },
     async setExceptions(exceptions) {
@@ -423,7 +446,7 @@ export function useStore() {
       try {
         await putThermostat({ exceptions });
       } catch (e) {
-        console.error(e);
+        saveFailed(e);
       }
     },
     async setSetting(key, value) {
@@ -431,7 +454,7 @@ export function useStore() {
       try {
         await putSettings({ [key]: value });
       } catch (e) {
-        console.error(e);
+        saveFailed(e);
       }
     },
     setPredefinedTemperature(key, tenths) {
@@ -442,7 +465,7 @@ export function useStore() {
         try {
           await putThermostat({ predefined_temperatures: stateRef.current.predefinedTemperatures });
         } catch (e) {
-          console.error(e);
+          saveFailed(e);
         }
       }, 600);
     },
@@ -455,7 +478,7 @@ export function useStore() {
         try {
           await putThermostat({ pause_setpoint: stateRef.current.pauseSetpoint / 10 });
         } catch (e) {
-          console.error(e);
+          saveFailed(e);
         }
       }, 800);
     },
@@ -464,7 +487,7 @@ export function useStore() {
       try {
         await putThermostat({ pause_dhw: !!on });
       } catch (e) {
-        console.error(e);
+        saveFailed(e);
       }
     },
     async setDhwPrograms(programs) {
@@ -472,7 +495,7 @@ export function useStore() {
       try {
         await putThermostat({ dhw_programs: programs });
       } catch (e) {
-        console.error(e);
+        saveFailed(e);
       }
     },
     async bumpCalib(d) {

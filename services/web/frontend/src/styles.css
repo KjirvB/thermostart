@@ -1316,3 +1316,18 @@ input:focus { outline: 0; border-color: var(--ember); }
   --ink-2: oklch(0.62 0.012 80);
   --ink-3: oklch(0.46 0.014 80);
 }
+
+/* Failed save (store.js saveFailed): above the bottom nav on phones. */
+.save-error {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 20;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: var(--r-md);
+  background: var(--bad); color: #fff;
+  font-size: 14px; font-weight: 500;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+@media (min-width: 1100px) {
+  .save-error { bottom: 24px; }
+}
