@@ -25,7 +25,7 @@ def location_cities():
 
 class RegistrationForm(FlaskForm):
     hardware_id = StringField(
-        "Hardware ID", validators=[DataRequired(), Length(min=1, max=40)]
+        "Hardware ID", validators=[DataRequired(), Length(min=1, max=20)]
     )
     country = QuerySelectField(
         "Country",
@@ -61,7 +61,7 @@ class RegistrationForm(FlaskForm):
 
 class LoginForm(FlaskForm):
     hardware_id = StringField(
-        "Hardware ID", validators=[DataRequired(), Length(min=1, max=40)]
+        "Hardware ID", validators=[DataRequired(), Length(min=1, max=20)]
     )
     password = PasswordField("Password", validators=[DataRequired()])
     submit = SubmitField("Login")

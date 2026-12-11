@@ -19,6 +19,7 @@ from sqlalchemy import Integer, func
 
 from thermostart import db
 from thermostart.models import Device, Location, ParsedMessage  # noqa: F401
+from thermostart.ts import pending
 from thermostart.ts.utils import (
     clamp_pause_setpoint,
     get_firmware,
@@ -42,10 +43,13 @@ COOKIE_MAX_AGE = 60 * 60 * 24 * 365  # 1 year
 DEFAULT_UI = "v2"
 
 
+UI_VERSIONS = ("v2", "classic")
+
+
 def _chosen_ui():
     """Return 'v2' or 'classic' based on the cookie. Defaults to v2 for new visitors."""
     val = request.cookies.get(COOKIE_NAME, DEFAULT_UI)
-    return "classic" if val == "classic" else "v2"
+    return val if val in UI_VERSIONS else "v2"
 
 
 def _build_thermostat_payload(device):
@@ -141,7 +145,8 @@ def _read_vite_manifest():
 @ui.route("/ui")
 @login_required
 def home():
-    if _chosen_ui() == "v2":
+    chosen = _chosen_ui()
+    if chosen == "v2":
         return redirect(url_for("ui.v2_home"))
     return render_template("ui.html")
 
@@ -163,7 +168,7 @@ def v2_home():
 @login_required
 def switch_ui():
     target = request.args.get("to", DEFAULT_UI)
-    if target not in ("v2", "classic"):
+    if target not in UI_VERSIONS:
         target = DEFAULT_UI
     resp = make_response(redirect(url_for("ui.home")))
     resp.set_cookie(
@@ -185,17 +190,46 @@ def thermostatmodel():
 # Allowlisted setting fields that the v2 UI can update via session auth.
 # Mutations that touch the schedule, exceptions, or target temperature go through
 # the HA-friendly /thermostat/<device_id> API instead — keep this surface minimal.
+# Ranges are the firmware's (FIRMWARE-TAGS.md) or the database column's.
 _ALLOWED_SETTINGS = {
-    "ta": int,
-    "dim": int,
-    "sl": int,
-    "sd": int,
-    "locale": str,
-    "host": str,
-    "port": int,
-    "log_opentherm": bool,
-    "log_retention_days": int,
+    "ta": (int, -25, 25),
+    "dim": (int, 0, 100),
+    "sl": (int, 0, 2),
+    "sd": (int, 0, 1),
+    "locale": (str, 2, 10),
+    "host": (str, 1, 17),
+    "port": (int, 1, 65535),
+    "log_opentherm": (bool, None, None),
+    "log_retention_days": (int, 0, 3650),
 }
+_TRUE = (True, 1, "1", "true", "yes", "on")
+_FALSE = (False, 0, "0", "false", "no", "off")
+
+
+def _coerce_setting(key, value):
+    """Return the stored value for a setting, or raise ValueError."""
+    kind, low, high = _ALLOWED_SETTINGS[key]
+    if kind is bool:
+        if isinstance(value, str):
+            value = value.strip().lower()
+        if value in _TRUE:
+            return True
+        if value in _FALSE:
+            return False
+        raise ValueError(key)
+    if kind is int:
+        if isinstance(value, bool):
+            raise ValueError(key)
+        number = int(value)
+        if isinstance(value, float) and number != value:
+            raise ValueError(key)
+        if not low <= number <= high:
+            raise ValueError(key)
+        return number
+    text = str(value).strip()
+    if not low <= len(text) <= high:
+        raise ValueError(key)
+    return text
 
 
 @ui.route("/ui/v2/api/settings", methods=["PUT"])
@@ -209,26 +243,32 @@ def v2_update_settings():
     if device is None:
         abort(404)
 
-    applied = {}
+    coerced = {}
     for key, value in payload.items():
         if key not in _ALLOWED_SETTINGS:
             continue
-        coerce = _ALLOWED_SETTINGS[key]
         try:
-            if coerce is bool:
-                coerced = bool(value)
-            else:
-                coerced = coerce(value)
-        except (TypeError, ValueError):
+            coerced[key] = _coerce_setting(key, value)
+        except (TypeError, ValueError, OverflowError):
             abort(400, description=f"invalid value for {key}")
-        setattr(device, key, coerced)
-        applied[key] = coerced
 
-    if applied:
+    applied = {}
+    for key, value in coerced.items():
+        if getattr(device, key) != value:
+            setattr(device, key, value)
+            applied[key] = value
+
+    if any(k in applied for k in pending.DEVICE_SETTINGS):
+        # The settings are kept in the thermostat's RAM and only travel in a UI
+        # resync. They are not in <CAL>, so the calendar is left alone. If a
+        # setpoint or pause is still on its way, keep that command in the one
+        # ui_source slot and let the settings ride along with it.
+        if device.ui_synced is False and device.ui_source in pending.COMMAND_SOURCES:
+            pending.mark_settings(device.hardware_id)
+        else:
+            device.ui_source = "v2-settings"
         device.ui_synced = False
-        device.ui_source = "v2-settings"
-        if any(k in applied for k in ("ta", "dim", "sl", "sd")):
-            device.cal_synced = False
+    if applied:
         db.session.commit()
 
     return jsonify(applied)

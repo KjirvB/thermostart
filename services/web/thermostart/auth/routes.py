@@ -85,7 +85,8 @@ def login_page():
             device.password = Config.AUTOLOGIN_PASSWORD
             db.session.commit()
         login_user(user=device)
-        return redirect(url_for("ui.home"))
+        # Go where the visitor was heading, not always /ui.
+        return redirect(_safe_next(request.args.get("next")) or url_for("ui.home"))
     else:
         form = LoginForm()
         next_url = _safe_next(request.args.get("next", ""))

@@ -20,6 +20,19 @@ function Icon({ children }) {
   );
 }
 
+// Short message after a failed save; the store has already reloaded the server's state.
+function SaveError({ at, t }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (!at) return undefined;
+    setShown(at);
+    const id = setTimeout(() => setShown(0), 5000);
+    return () => clearTimeout(id);
+  }, [at]);
+  if (!shown) return null;
+  return <div className="save-error" role="alert">{t("app.save_error")}</div>;
+}
+
 export default function App() {
   const [state, actions] = useStore();
   const [themeMode, setThemeMode] = useTheme();
@@ -83,6 +96,8 @@ export default function App() {
       <div className="shell">
         {screens[route]}
       </div>
+
+      <SaveError at={state.saveError} t={t} />
 
       <nav className="bottom-nav">
         {NAV.map(it => (

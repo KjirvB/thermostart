@@ -14,6 +14,7 @@ from thermostart import db
 from thermostart.config import Config
 from thermostart.models import Device, DeviceMessage, Location, ParsedMessage
 
+from . import pending
 from .utils import (
     Source,
     StatusLed,
@@ -31,6 +32,21 @@ from .utils import (
 _LOGGER = logging.getLogger(__name__)
 ts = Blueprint("ts", __name__)
 TOMORROW_APIKEY = os.getenv("TOMORROW_APIKEY", "")
+
+# Rows the retention cleanup deletes per poll and table. A poll comes every
+# ~6 s, so shortening the retention spreads a big delete over many polls
+# instead of locking the database for seconds inside one thermostat request.
+RETENTION_BATCH = 2000
+
+# A setpoint the firmware accepts (<SVSET> VAL 50..300); anything else makes it
+# drop the tag and, after <INIT><SRC>2</SRC>, sit at 5.0 C.
+TARGET_MIN, TARGET_MAX = 50, 300
+PROGRAM_MIN, PROGRAM_MAX = 50, 300
+MAX_WEEK_BLOCKS = 200
+MAX_EXCEPTIONS = 100
+
+# What _dhw_mode_for_preset understands (the classic UI sends strings).
+DHW_VALUES = (0, 1, "0", "1", "true", "false", "yes", "no", "on", "off", "")
 
 
 def _arg_is_true(name):
@@ -142,6 +158,15 @@ def _dhw_mode_for_preset(device, preset):
         return 0
 
 
+def _scheduled_preset(device):
+    """Program the schedule has active right now: the agenda first, then the week."""
+    now_tz_aware = device.get_now_tz_aware()
+    preset = device.get_exception_predefined_label(now_tz_aware)
+    if preset == "none":
+        preset = device.get_std_week_predefined_label(now_tz_aware)
+    return preset
+
+
 def _scheduled_dhw(device):
     """Hot-water bit (0/1) of the program the schedule has active right now."""
     now_tz_aware = device.get_now_tz_aware()
@@ -199,6 +224,103 @@ def _pause_record(device):
     return "b{:03d}{:01d}".format(
         clamp_pause_setpoint(device.pause_setpoint), 1 if device.pause_dhw else 0
     )
+
+
+def _settings_tags(device):
+    """Display and sensor settings. LOCALE goes inside <INIT>, so it is not here."""
+    return (
+        f"<TA>{device.ta}</TA>"
+        f"<DIM>{device.dim}</DIM>"
+        f"{_status_led_tag(device)}"
+        f"<SD>{device.sd}</SD>"
+    )
+
+
+def _program_keys_used(week, exceptions):
+    keys = {block.get("temperature") for block in week or []}
+    keys |= {block.get("temperature") for block in exceptions or []}
+    return keys
+
+
+def _valid_time(value, sizes):
+    return (
+        isinstance(value, list)
+        and len(value) == len(sizes)
+        and all(
+            isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
+            for v, (lo, hi) in zip(value, sizes)
+        )
+    )
+
+
+def _validate_put(device, data):
+    """Return an error message for a PUT that would break the thermostat, else None.
+
+    Without these checks a missing program makes every poll fail with 500, and
+    a malformed calendar record makes the firmware erase its calendar.
+    """
+    if "target_temperature" in data:
+        try:
+            target = int(round(float(data["target_temperature"]) * 10))
+        except (TypeError, ValueError, OverflowError):
+            return "invalid target_temperature"
+        if not TARGET_MIN <= target <= TARGET_MAX:
+            return "target_temperature must be 5.0 to 30.0"
+
+    programs = dict(device.predefined_temperatures or {})
+    if "predefined_temperatures" in data:
+        new = data["predefined_temperatures"]
+        if not isinstance(new, dict) or not new:
+            return "invalid predefined_temperatures"
+        for key, value in new.items():
+            if (
+                not isinstance(key, str)
+                or isinstance(value, bool)
+                or not isinstance(value, int)
+                or not PROGRAM_MIN <= value <= PROGRAM_MAX
+            ):
+                return f"invalid predefined_temperatures[{key}]"
+        programs.update(new)
+
+    week = data.get("standard_week", device.standard_week)
+    if "standard_week" in data:
+        if not isinstance(week, list) or len(week) > MAX_WEEK_BLOCKS:
+            return "invalid standard_week"
+        for block in week:
+            if not isinstance(block, dict) or not _valid_time(
+                block.get("start"), [(0, 6), (0, 23), (0, 59)]
+            ):
+                return "invalid standard_week block"
+
+    exceptions = data.get("exceptions", device.exceptions)
+    if "exceptions" in data:
+        if not isinstance(exceptions, list) or len(exceptions) > MAX_EXCEPTIONS:
+            return "invalid exceptions"
+        for block in exceptions:
+            if (
+                not isinstance(block, dict)
+                or not _valid_time(
+                    block.get("start"),
+                    [(2000, 2100), (0, 11), (1, 31), (0, 23), (0, 59)],
+                )
+                or not _valid_time(
+                    block.get("end"),
+                    [(2000, 2100), (0, 11), (1, 31), (0, 24), (0, 59)],
+                )
+            ):
+                return "invalid exception"
+            if block["end"] <= block["start"]:
+                return "exception ends before it starts"
+
+    if "dhw_programs" in data:
+        dhw = data["dhw_programs"]
+        if not isinstance(dhw, dict) or any(v not in DHW_VALUES for v in dhw.values()):
+            return "invalid dhw_programs"
+
+    missing = _program_keys_used(week, exceptions) - set(programs)
+    if missing:
+        return "unknown program: " + ", ".join(sorted(str(k) for k in missing))
+    return None
 
 
 def _calendar_payload(device):
@@ -348,18 +470,8 @@ def api():
         cutoff_date = datetime.now(timezone.utc) - timedelta(
             days=device.log_retention_days
         )
-        num_deleted_parsed = (
-            db.session.query(ParsedMessage)
-            .filter(ParsedMessage.device_hardware_id == hardware_id)
-            .filter(ParsedMessage.timestamp < cutoff_date)
-            .delete()
-        )
-        num_deleted_raw = (
-            db.session.query(DeviceMessage)
-            .filter(DeviceMessage.device_hardware_id == hardware_id)
-            .filter(DeviceMessage.timestamp < cutoff_date)
-            .delete()
-        )
+        num_deleted_parsed = _delete_expired(ParsedMessage, hardware_id, cutoff_date)
+        num_deleted_raw = _delete_expired(DeviceMessage, hardware_id, cutoff_date)
         db.session.commit()
         _LOGGER.info(
             "%s parsed messages and %s raw messages deleted for device %s older than cutoff date: %s",
@@ -471,25 +583,22 @@ def api():
             to=hardware_id,
         )
 
-    if (
+    outside_temperature = None
+    if TOMORROW_APIKEY and (
         not device.outside_temperature_timestamp
         or datetime.fromtimestamp(device.outside_temperature_timestamp)
         + timedelta(seconds=3600)
         < datetime.utcnow()
     ):
         location = Location.query.filter_by(id=device.location_id).one()
-        if location is None:
-            return Response(response="no location", status=400)
-        response = requests.request(
-            "GET",
-            "https://api.tomorrow.io/v4/weather/realtime",
-            params={
-                "location": f"{location.latitude}, {location.longitude}",
-                "apikey": TOMORROW_APIKEY,
-            },
-        )
-        response = json.loads(response.text)
-        outside_temperature = int(response["data"]["values"]["temperature"] * 10)
+        outside_temperature = _fetch_outside_temperature(location)
+        if outside_temperature is None:
+            # Try again in 10 minutes instead of on every poll.
+            device.outside_temperature_timestamp = (
+                calendar.timegm(time.gmtime()) - 3600 + 600
+            )
+            db.session.commit()
+    if outside_temperature is not None:
         xml += f"<BVSET>{outside_temperature}</BVSET>"
         emit(
             "outside_temperature",
@@ -521,24 +630,33 @@ def api():
             f"<PID><KP>{device.kp}</KP><TI>{device.ti}</TI><TD>{device.td}</TD></PID>"
         )
     elif device.ui_synced is False:
+        # A settings change saved while a setpoint or pause was still on its way
+        # (pending.settings_pending) is sent in the same reply, so neither is lost.
+        with_settings = pending.settings_pending(hardware_id)
+        locale = f"<LOCALE>{device.locale}</LOCALE>" if with_settings else ""
         if device.ui_source in ("pause_button", "api_pause_button"):
             pause = int(device.source == Source.PAUSE.value)
             xml += f"<PAUSE>{pause}</PAUSE>"
-            xml += f"<INIT><SRC>{device.source}</SRC></INIT>"
+            xml += f"<INIT><SRC>{device.source}</SRC>{locale}</INIT>"
+            if with_settings:
+                xml += _settings_tags(device)
         elif device.ui_source in (
             "direct_temperature_setter_up",
             "direct_temperature_setter_down",
             "api_temperature_setter",
         ):
             xml += "<PAUSE>0</PAUSE>"
-            xml += f"<INIT><SRC>{device.source}</SRC></INIT>"
+            xml += f"<INIT><SRC>{device.source}</SRC>{locale}</INIT>"
             xml += _setpoint_tag(device)
+            if with_settings:
+                xml += _settings_tags(device)
         else:
             xml += f"<TA>{device.ta}</TA>"
             xml += f"<DIM>{device.dim}</DIM>"
             xml += f"<INIT><LOCALE>{device.locale}</LOCALE></INIT>"
             xml += _status_led_tag(device)
             xml += f"<SD>{device.sd}</SD>"
+        pending.clear_settings(hardware_id)
         device.ui_synced = True
         db.session.commit()
     elif "src" in tsreq:
@@ -652,6 +770,11 @@ def thermostat(device_id):
         return jsonify(data)
 
     data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return Response(response="expected a JSON object", status=400)
+    error = _validate_put(device, data)
+    if error:
+        return Response(response=error, status=400)
     changed = False
     cal_changed = False
 
@@ -688,7 +811,11 @@ def thermostat(device_id):
         changed = True
         cal_changed = True
     if "predefined_temperatures" in data:
-        device.predefined_temperatures = data["predefined_temperatures"]
+        # Merge: a client that sends only the programs it changed must not
+        # drop the others (a program the week uses breaks every poll).
+        programs = dict(device.predefined_temperatures or {})
+        programs.update(data["predefined_temperatures"])
+        device.predefined_temperatures = programs
         changed = True
         cal_changed = True
     if "dhw_programs" in data:
@@ -708,7 +835,11 @@ def thermostat(device_id):
         device.cal_synced = False
 
     if changed or pause_changed:
-        if changed:
+        # Only a new setpoint is a UI command. Schedule, program and hot-water
+        # changes reach the thermostat in <CAL>; marking the UI unsynced for
+        # them made the next poll replay the last command (a stale setpoint,
+        # or the end of a pause).
+        if "target_temperature" in data:
             device.ui_synced = False
         if cal_changed:
             device.cal_synced = False
@@ -739,9 +870,17 @@ def thermostat_pause(device_id):
 
     device.ui_source = "api_pause_button"
     device.source = Source.PAUSE.value
+    # Show the Pause temperature at once; the thermostat confirms it (csv) at
+    # its next poll. Only the display: this reply sends no setpoint.
+    device.target_temperature = clamp_pause_setpoint(device.pause_setpoint)
     device.ui_synced = False
     db.session.commit()
-    emit("broadcast-thermostat", {"source": device.source}, namespace="/", to=device_id)
+    emit(
+        "broadcast-thermostat",
+        {"source": device.source, "target_temperature": device.target_temperature},
+        namespace="/",
+        to=device_id,
+    )
     return Response(response="OK", status=200)
 
 
@@ -753,7 +892,64 @@ def thermostat_unpause(device_id):
 
     device.ui_source = "api_pause_button"
     device.source = Source.STD_WEEK.value
+    # Show the scheduled temperature at once (the agenda first, as the
+    # thermostat does); it confirms it (csv) at its next poll.
+    scheduled = _scheduled_preset(device)
+    if scheduled in (device.predefined_temperatures or {}):
+        device.target_temperature = device.predefined_temperatures[scheduled]
     device.ui_synced = False
     db.session.commit()
-    emit("broadcast-thermostat", {"source": device.source}, namespace="/", to=device_id)
+    emit(
+        "broadcast-thermostat",
+        {"source": device.source, "target_temperature": device.target_temperature},
+        namespace="/",
+        to=device_id,
+    )
     return Response(response="OK", status=200)
+
+
+def _delete_expired(model, hardware_id, cutoff_date):
+    """Delete at most RETENTION_BATCH expired rows of one message table."""
+    ids = (
+        db.session.query(model.id)
+        .filter(model.device_hardware_id == hardware_id)
+        .filter(model.timestamp < cutoff_date)
+        # timestamp, not id: the (device, timestamp) index then serves the
+        # order; ordering by id sorts every expired row first (343 ms vs 1 ms
+        # per batch on a copy of this house's database).
+        .order_by(model.timestamp)
+        .limit(RETENTION_BATCH)
+        .all()
+    )
+    if not ids:
+        return 0
+    return (
+        db.session.query(model)
+        .filter(model.id.in_([row[0] for row in ids]))
+        .delete(synchronize_session=False)
+    )
+
+
+def _fetch_outside_temperature(location):
+    """Outside temperature in tenths from tomorrow.io, or None if that fails.
+
+    A failed call used to raise inside /api, so every poll answered 500 and a
+    <CAL> already marked as sent in that request never reached the thermostat.
+    """
+    if location is None:
+        return None
+    try:
+        response = requests.request(
+            "GET",
+            "https://api.tomorrow.io/v4/weather/realtime",
+            params={
+                "location": f"{location.latitude}, {location.longitude}",
+                "apikey": TOMORROW_APIKEY,
+            },
+            timeout=10,
+        )
+        data = json.loads(response.text)
+        return int(data["data"]["values"]["temperature"] * 10)
+    except Exception as e:  # network, quota, bad key, changed format
+        _LOGGER.warning("Outside temperature not updated: %s", e)
+        return None
