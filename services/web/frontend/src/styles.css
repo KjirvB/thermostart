@@ -512,12 +512,22 @@ input[type="text"], input[type="password"], input[type="number"], input[type="da
 
 /* ── christmas ── */
 
-.snow { position: absolute; left: 0; top: 0; width: 100%; height: 580px; pointer-events: none; animation: snow 9s linear infinite; }
+.snow {
+  position: absolute; left: 0; top: 0; width: 100%; height: 580px;
+  overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 75%, transparent);
+  mask-image: linear-gradient(#000 75%, transparent);
+}
+/* One tile higher than the box, and it falls that one tile (see Christmas.jsx). */
+.snow svg {
+  position: absolute; left: 0; top: calc(-1 * var(--tile)); width: 100%; height: calc(100% + var(--tile));
+  animation: snow linear infinite;
+}
 .bulb { animation: twinkle 2.4s ease-in-out infinite; }
 .bulb.late { animation-delay: 1.2s; }
-@keyframes snow { from { transform: translateY(-60px); } to { transform: translateY(0); } }
+@keyframes snow { to { transform: translateY(var(--tile)); } }
 @keyframes twinkle { 50% { opacity: 0.35; } }
-@media (prefers-reduced-motion: reduce) { .snow, .bulb { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .snow svg, .bulb { animation: none; } }
 
 /* ── phone: one schedule view at a time ── */
 

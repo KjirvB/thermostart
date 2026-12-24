@@ -29,12 +29,31 @@ export function Bulbs({ start, sweep }) {
   );
 }
 
-const FLAKES = Array.from({ length: 46 }, (_, i) => `M${((i * 83) % 386) + 2} ${((i * 137) % 560) + 4}h0`).join("");
+// Three layers of tiles, far to near. Each falls exactly one tile height and
+// starts over, which looks the same as going on: no visible restart. The sizes
+// differ, so the layers never line up into a pattern.
+const LAYERS = [
+  { width: 230, height: 240, flakes: 4, size: 2, seconds: 24, opacity: 0.3 },
+  { width: 310, height: 310, flakes: 6, size: 3, seconds: 21, opacity: 0.4 },
+  { width: 370, height: 380, flakes: 7, size: 4, seconds: 17, opacity: 0.45 },
+].map((layer, n) => {
+  // Spread out, and clear of the edges: a flake over an edge would be cut off.
+  const spot = (i, step, length) => 4 + ((((i + 1) * step + n * 0.29) % 1) * (length - 8));
+  const flakes = Array.from({ length: layer.flakes }, (_, i) => `M${spot(i, 0.618, layer.width).toFixed(1)} ${spot(i, 0.755, layer.height).toFixed(1)}h0`);
+  return { ...layer, id: `snow${n}`, path: flakes.join("") };
+});
 
 export const Snow = () => (
-  <svg className="snow" viewBox="0 0 390 580" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-    <path d={FLAKES} stroke="#fff" strokeOpacity="0.4" strokeWidth="3" strokeLinecap="round" />
-  </svg>
+  <div className="snow" aria-hidden="true">
+    {LAYERS.map((l) => (
+      <svg key={l.id} style={{ "--tile": `${l.height}px`, animationDuration: `${l.seconds}s` }}>
+        <pattern id={l.id} width={l.width} height={l.height} patternUnits="userSpaceOnUse">
+          <path d={l.path} stroke="#fff" strokeOpacity={l.opacity} strokeWidth={l.size} strokeLinecap="round" />
+        </pattern>
+        <rect width="100%" height="100%" fill={`url(#${l.id})`} />
+      </svg>
+    ))}
+  </div>
 );
 
 const pine = (x, h) =>
