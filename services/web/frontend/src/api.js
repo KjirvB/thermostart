@@ -1,86 +1,82 @@
-// REST wrappers. Mutations use the HA-friendly /thermostat/<id> endpoints
-// (see services/web/thermostart/ts/routes.py). Settings fields not covered
-// there go through /ui/v2/api/settings (session-auth).
+// REST calls. Thermostat changes use the endpoints Home Assistant uses too
+// (/thermostat/<id>, .../pause, .../unpause); the rest is under /ui/v2/api
+// (thermostart/ui/routes.py and app_api.py).
+//
+// Units: the server stores tenths of a degree. PUT /thermostat takes
+// target_temperature and pause_setpoint in degrees C, but
+// predefined_temperatures in tenths (as stored).
 
-import { DEVICE_ID } from "./bootstrap.js";
+export const INITIAL_MODEL = window.__INITIAL_STATE__ || null;
+const DEVICE_ID = window.__DEVICE_ID__ || null;
 
-function deviceId() {
-  if (!DEVICE_ID) throw new Error("device id missing — bootstrap not loaded");
-  return DEVICE_ID;
-}
-
-async function send(url, options) {
-  const res = await fetch(url, {
-    credentials: "same-origin",
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      ...(options && options.headers),
-    },
-  });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => "");
-    throw new Error(`${options?.method || "GET"} ${url} → ${res.status} ${txt}`);
+export class ApiError extends Error {
+  constructor(status, message) {
+    super(message || `HTTP ${status}`);
+    this.status = status;
   }
-  if (res.status === 204) return null;
-  // PUT /thermostat/<id>, /pause and /unpause answer plain text ("OK", "Nothing to update");
-  // only parse JSON when the server says it is JSON.
+}
+
+async function send(url, options = {}) {
+  let res;
+  try {
+    res = await fetch(url, {
+      credentials: "same-origin",
+      ...options,
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+    });
+  } catch {
+    throw new ApiError(0, "No connection to the server");
+  }
+  if (res.redirected && new URL(res.url).pathname.startsWith("/login")) {
+    window.location.href = "/login?next=/ui/v2";
+    throw new ApiError(401, "Signed out");
+  }
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    // Flask's abort() answers HTML; keep only a short readable reason.
+    const reason = text.includes("<") ? (text.match(/<p>(.*?)<\/p>/) || [])[1] : text;
+    throw new ApiError(res.status, (reason || `HTTP ${res.status}`).slice(0, 200));
+  }
   const type = res.headers.get("Content-Type") || "";
-  if (type.includes("application/json")) return res.json();
-  return res.text();
+  return type.includes("application/json") ? res.json() : res.text();
 }
 
-export function fetchModel() {
-  return send("/thermostatmodel", { method: "GET" });
-}
+const json = (method, body) => ({ method, body: JSON.stringify(body) });
 
-export function fetchHistory(range) {
-  return send(`/ui/v2/api/history?range=${encodeURIComponent(range)}`, { method: "GET" });
-}
+export const api = {
+  model: () => send("/ui/v2/api/model"),
+  live: () => send("/ui/v2/api/live"),
+  history: (range) => send(`/ui/v2/api/history?range=${encodeURIComponent(range)}`),
+  moments: () => send("/ui/v2/api/moments"),
 
-export function putThermostat(patch) {
-  return send(`/thermostat/${deviceId()}`, {
-    method: "PUT",
-    body: JSON.stringify(patch),
-  });
-}
+  // Any of target_temperature, pause_setpoint, pause_dhw,
+  // predefined_temperatures (merged), dhw_programs, standard_week, exceptions
+  // (the last three replace the whole value).
+  put: (patch) => send(`/thermostat/${DEVICE_ID}`, json("PUT", patch)),
+  pause: () => send(`/thermostat/${DEVICE_ID}/pause`, { method: "POST" }),
+  unpause: () => send(`/thermostat/${DEVICE_ID}/unpause`, { method: "POST" }),
 
-export function pauseDevice() {
-  return send(`/thermostat/${deviceId()}/pause`, { method: "POST" });
-}
+  // ta, dim, sl, sd, locale, host, port, log_opentherm, log_retention_days
+  settings: (patch) => send("/ui/v2/api/settings", json("PUT", patch)),
 
-export function unpauseDevice() {
-  return send(`/thermostat/${deviceId()}/unpause`, { method: "POST" });
-}
+  countries: () => send("/ui/v2/api/locations"),
+  cities: (country) => send(`/ui/v2/api/locations?country=${encodeURIComponent(country)}`),
+  setLocation: (id) => send("/ui/v2/api/account", json("PUT", { location_id: id })),
+};
 
-export function putSettings(patch) {
-  return send("/ui/v2/api/settings", {
-    method: "PUT",
-    body: JSON.stringify(patch),
-  });
-}
-
-export function downloadFirmware(version) {
+// The firmware file: a form POST that answers a download.
+export async function downloadFirmware(hardware) {
   const form = new FormData();
-  form.append("version", String(version));
-  return fetch("/firmware", {
-    method: "POST",
-    body: form,
-    credentials: "same-origin",
-  }).then(async (res) => {
-    if (!res.ok) throw new Error(`firmware download failed: ${res.status}`);
-    const blob = await res.blob();
-    const cd = res.headers.get("Content-Disposition") || "";
-    const m = cd.match(/filename="?([^"]+)"?/);
-    const filename = m ? m[1] : `firmware_v${version}.bin`;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  });
+  form.append("version", String(hardware));
+  const res = await fetch("/firmware", { method: "POST", body: form, credentials: "same-origin" });
+  if (!res.ok) throw new ApiError(res.status, "Firmware download failed");
+  const name = (res.headers.get("Content-Disposition") || "").match(/filename="?([^"]+)"?/);
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name ? name[1] : `firmware_hw${hardware}.upd`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }

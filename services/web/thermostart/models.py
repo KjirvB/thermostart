@@ -145,7 +145,10 @@ class Device(UserMixin, db.Model):
     cal_synced = db.Column(db.Boolean, default=False)
     cal_version = db.Column(db.Integer, default=1)
     creation_time = db.Column(DateTime(timezone=True), server_default=func.now())
-    oo = db.Column(db.Integer, default=0)
+    # Boiler interface as the thermostat reports it: 1 OpenTherm, 0 on/off,
+    # -1 still detecting. None until the first report, so a new thermostat
+    # does not look like an on/off install (no migration: a Python default).
+    oo = db.Column(db.Integer, default=None)
     ot0 = db.Column(db.Integer, default=0)
     ot1 = db.Column(db.Integer, default=0)
     ot3 = db.Column(db.Integer, default=0)
@@ -186,6 +189,19 @@ class Device(UserMixin, db.Model):
         if location is None:
             return datetime.now(timezone.utc)
         return datetime.now(pytz.timezone(location.timezone))
+
+    def local_to_epoch(self, moment):
+        """[year, month from 0, day, hour, minute] on the thermostat's own clock
+        as UTC seconds, which is what the thermostat compares exceptions with.
+
+        Not the server's time zone: the container runs in UTC. The offset is the
+        one of that date (summer or winter time). Hour 24 is midnight after it.
+        """
+        year, month, day, hour, minute = moment[:5]
+        local = datetime(year, month + 1, day) + timedelta(hours=hour, minutes=minute)
+        location = db.session.get(Location, self.location_id)
+        zone = pytz.timezone(location.timezone) if location is not None else pytz.utc
+        return int(zone.localize(local).timestamp())
 
     def get_exception_predefined_label(self, now_tz_aware):
         for block in self.exceptions:

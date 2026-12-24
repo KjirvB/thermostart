@@ -1,0 +1,256 @@
+/* Thermostart v3 ("Cosy").
+ *
+ * Colours: the design's light colours are the fallbacks of variables named
+ * after them: var(--bF3F4F7, #F3F4F7) for backgrounds, --t for text, --l for
+ * lines/borders, --sf/--ss for SVG fill/stroke. The dark and Christmas themes
+ * set those variables on <html data-theme="...">, so a light value written
+ * that way adapts by itself. Use a bare hex only for colours that stay the
+ * same in every theme (program colours, white text on dark buttons).
+ */
+
+:root[data-theme="dark"] {
+  --bF3F4F7:#0E0F12;
+  --bFFFFFF:#191B21;
+  --b17181C:#474C59;
+  --bE4E6EC:#0A0B0D;
+  --bE1E4EA:#2A2D35;
+  --bECEEF3:#23262D;
+  --bD6D9E0:#353945;
+  --bE6E8EE:#23262D;
+  --bFFE6D4:#2E1D13;
+  --bFFE1CC:#40281A;
+  --bE3DEFC:#28244A;
+  --bFFF0B8:#3D340F;
+  --bFFF7D6:#332C11;
+  --bCDEFEA:#123632;
+  --bDCE8FD:#19273F;
+  --bFDE7E7:#3F1A1A;
+  --bD3F2E4:#143426;
+  --bFFF1E8:#2E1D13;
+  --bEEF3FD:#18233A;
+  --t17181C:#EDEEF1;
+  --t3A3F4B:#C3C8D1;
+  --t5E6472:#9CA3AF;
+  --t0F5132:#8FE3BB;
+  --t8A1C1C:#FFB4B4;
+  --tB13A0A:#FFA270;
+  --tB42318:#FF8A80;
+  --tC2410C:#FFA270;
+  --t5B21B6:#C4B5FD;
+  --lD6D9E0:#353945;
+  --lECEEF3:#23262D;
+  --lE1E4EA:#23262D;
+  --l17181C:#EDEEF1;
+  --lC2410C:#FFA270;
+  --sfECEEF3:#23262D;
+  --sf17181C:#EDEEF1;
+  --sf3A3F4B:#C3C8D1;
+  --sf5E6472:#9CA3AF;
+  --sfFFE1CC:#40281A;
+  --ss17181C:#EDEEF1;
+  --ss5E6472:#9CA3AF;
+  --ssECEEF3:#23262D;
+  --ssC2410C:#FFA270;
+  --link:#FFA270;
+  --linkh:#FFC2A0;
+  color-scheme:dark;
+}
+:root[data-theme="christmas"] {
+  --bF3F4F7:#0B2219;
+  --bFFFFFF:#15372A;
+  --b17181C:#C8303A;
+  --bE4E6EC:#08190F;
+  --bE1E4EA:#24493A;
+  --bECEEF3:#1E4536;
+  --bD6D9E0:#2E5646;
+  --bE6E8EE:#1E4536;
+  --bFFE6D4:#4A1E22;
+  --bFFE1CC:#5A3322;
+  --bE3DEFC:#2C2F55;
+  --bFFF0B8:#4D4313;
+  --bFFF7D6:#45391A;
+  --bCDEFEA:#17443A;
+  --bDCE8FD:#1D3350;
+  --bFDE7E7:#5A1E22;
+  --bD3F2E4:#1D4A33;
+  --bFFF1E8:#4A2A1E;
+  --bEEF3FD:#1C3048;
+  --t17181C:#F6F2E9;
+  --t3A3F4B:#CFE0D4;
+  --t5E6472:#A9C4B3;
+  --t0F5132:#A7F0C9;
+  --t8A1C1C:#FFC2C2;
+  --tB13A0A:#F2C14E;
+  --tB42318:#FF8A80;
+  --tC2410C:#F2C14E;
+  --t5B21B6:#C4B5FD;
+  --lD6D9E0:#2E5646;
+  --lECEEF3:#1E4536;
+  --lE1E4EA:#1E4536;
+  --l17181C:#F2C14E;
+  --lC2410C:#F2C14E;
+  --sfECEEF3:#24493A;
+  --sf17181C:#F6F2E9;
+  --sf3A3F4B:#CFE0D4;
+  --sf5E6472:#A9C4B3;
+  --sfFFE1CC:#5A3322;
+  --ss17181C:#F6F2E9;
+  --ss5E6472:#A9C4B3;
+  --ssECEEF3:#1E4536;
+  --ssC2410C:#F2C14E;
+  --link:#F2C14E;
+  --linkh:#F8D98A;
+  color-scheme:dark;
+}
+
+/* ── base ── */
+:root {
+  --font-display: Sora, Inter, system-ui, sans-serif;
+  --font-body: Inter, system-ui, sans-serif;
+  --page: #E9EBF0;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+:root[data-theme="dark"] { --page: #050608; }
+:root[data-theme="christmas"] { --page: #06130D; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--page);
+  font-family: var(--font-body);
+  color: var(--t17181C, #17181C);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+a { color: var(--link, #C2410C); }
+a:hover { color: var(--linkh, #9A3412); }
+button, input, select, textarea { font-family: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.5; }
+:focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; }
+
+/* ── app column ── */
+.ts-app {
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--bF3F4F7, #F3F4F7);
+  color: var(--t17181C, #17181C);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.ts-main { flex: 1; padding-bottom: 24px; }
+
+/* ── header ── */
+.ts-header { padding: calc(28px + var(--safe-top)) 24px 0; }
+.ts-back { font-size: 13px; font-weight: 600; text-decoration: none; display: inline-flex; min-height: 44px; margin: -10px 0; align-items: center; }
+.ts-h1 { margin: 4px 0 0; font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+.ts-sub { margin: 4px 0 0; font-size: 13px; color: var(--t5E6472, #5E6472); }
+
+/* ── cards and labels ── */
+.ts-card { margin: 14px 16px 0; padding: 14px 16px; background: var(--bFFFFFF, #FFFFFF); border-radius: 24px; }
+.ts-card.flush { padding: 4px 16px; }
+.ts-label { margin: 18px 32px 8px; font-size: 13px; font-weight: 600; color: var(--t5E6472, #5E6472); }
+.ts-label + .ts-card { margin-top: 0; }
+.ts-row { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ts-row + .ts-row { border-top: 1px solid var(--lECEEF3, #ECEEF3); }
+.ts-muted { color: var(--t5E6472, #5E6472); }
+.ts-note { margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: var(--t5E6472, #5E6472); }
+
+/* ── buttons and fields ── */
+.ts-btn {
+  height: 48px; padding: 0 18px; border-radius: 14px; border: none;
+  background: var(--b17181C, #17181C); color: #FFFFFF;
+  font-size: 14px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  text-decoration: none;
+}
+.ts-btn.block { width: 100%; }
+.ts-btn.secondary { background: var(--bFFFFFF, #FFFFFF); color: var(--t17181C, #17181C); border: 1px solid var(--lD6D9E0, #D6D9E0); }
+.ts-btn.quiet { background: var(--bECEEF3, #ECEEF3); color: var(--t17181C, #17181C); }
+.ts-btn.danger { background: var(--bFFFFFF, #FFFFFF); color: var(--tB42318, #B42318); border: 1px solid var(--lD6D9E0, #D6D9E0); }
+.ts-icon-btn {
+  width: 44px; height: 44px; border-radius: 50%; border: none;
+  background: var(--bECEEF3, #ECEEF3); color: var(--t17181C, #17181C);
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.ts-icon-btn.dark { background: var(--b17181C, #17181C); color: #FFFFFF; }
+.ts-input, .ts-select {
+  display: block; width: 100%; height: 48px; padding: 0 12px;
+  border-radius: 12px; border: 1px solid var(--lD6D9E0, #D6D9E0);
+  background: var(--bF3F4F7, #F3F4F7); font-size: 15px; color: var(--t17181C, #17181C);
+}
+.ts-field { display: block; font-size: 12px; color: var(--t5E6472, #5E6472); }
+.ts-field > .ts-input, .ts-field > .ts-select { margin-top: 6px; }
+
+/* segmented choice (2-4 options) */
+.ts-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--bECEEF3, #ECEEF3); }
+.ts-seg button { height: 40px; border: none; border-radius: 10px; background: transparent; font-size: 13px; font-weight: 500; color: var(--t3A3F4B, #3A3F4B); }
+.ts-seg button[aria-pressed="true"], .ts-seg button[aria-checked="true"] { background: var(--bFFFFFF, #FFFFFF); color: var(--t17181C, #17181C); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+/* chips */
+.ts-chip { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--lD6D9E0, #D6D9E0); background: var(--bFFFFFF, #FFFFFF); font-size: 13px; font-weight: 500; color: var(--t17181C, #17181C); display: inline-flex; align-items: center; gap: 6px; }
+.ts-chip[aria-pressed="true"], .ts-chip[aria-checked="true"] { background: var(--b17181C, #17181C); border-color: transparent; color: #FFFFFF; font-weight: 600; }
+
+/* switch */
+.ts-switch { position: relative; width: 50px; height: 30px; border-radius: 15px; border: none; background: var(--bD6D9E0, #D6D9E0); padding: 0; flex-shrink: 0; transition: background 0.15s; }
+.ts-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.2); transition: transform 0.15s; }
+.ts-switch[aria-checked="true"] { background: #2F9E6B; }
+.ts-switch[aria-checked="true"]::after { transform: translateX(20px); }
+
+/* alerts */
+.ts-alert { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; background: var(--bFDE7E7, #FDE7E7); color: var(--t8A1C1C, #8A1C1C); }
+.ts-alert.info { background: var(--bEEF3FD, #EEF3FD); color: var(--t3A3F4B, #3A3F4B); }
+.ts-alert.warn { background: var(--bFFF7D6, #FFF7D6); color: var(--t3A3F4B, #3A3F4B); }
+.ts-alert.ok { background: var(--bD3F2E4, #D3F2E4); color: var(--t0F5132, #0F5132); }
+
+/* ── bottom navigation ── */
+.ts-nav {
+  position: sticky; bottom: 0; z-index: 20;
+  padding: 8px 12px calc(14px + var(--safe-bottom));
+  background: var(--bFFFFFF, #FFFFFF);
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  border-top: 1px solid var(--lECEEF3, #ECEEF3);
+}
+.ts-nav a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--t5E6472, #5E6472); text-decoration: none; font-size: 11px; }
+.ts-nav a[aria-current="page"] { color: var(--t17181C, #17181C); font-weight: 600; }
+
+/* ── sheets, dialogs, toasts ── */
+.ts-scrim { position: fixed; inset: 0; z-index: 50; background: rgba(10, 12, 16, 0.45); display: flex; align-items: flex-end; justify-content: center; }
+.ts-sheet { width: 100%; max-width: 480px; max-height: 92dvh; overflow: auto; background: var(--bF3F4F7, #F3F4F7); border-radius: 28px 28px 0 0; padding: 10px 0 calc(20px + var(--safe-bottom)); }
+.ts-sheet-grip { width: 40px; height: 5px; border-radius: 3px; background: var(--bD6D9E0, #D6D9E0); margin: 0 auto 6px; }
+.ts-dialog { margin: auto 16px; width: 100%; max-width: 400px; background: var(--bFFFFFF, #FFFFFF); border-radius: 24px; padding: 20px; align-self: center; }
+.ts-dialog h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+.ts-dialog p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--t3A3F4B, #3A3F4B); }
+.ts-dialog .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.ts-toasts { position: fixed; left: 0; right: 0; bottom: calc(92px + var(--safe-bottom)); z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; padding: 0 16px; }
+.ts-toast { pointer-events: auto; max-width: 448px; width: 100%; padding: 12px 14px; border-radius: 16px; background: #17181C; color: #FFFFFF; font-size: 13px; line-height: 1.4; display: flex; gap: 10px; align-items: center; box-shadow: 0 6px 20px rgba(0,0,0,0.25); }
+.ts-toast.error { background: #8A1C1C; }
+.ts-toast button { margin-left: auto; border: none; background: transparent; color: #FFFFFF; font-weight: 600; font-size: 13px; padding: 4px 6px; }
+
+/* ── loading ── */
+.ts-skeleton { background: var(--bECEEF3, #ECEEF3); border-radius: 12px; animation: ts-pulse 1.4s ease-in-out infinite; }
+@keyframes ts-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+/* ── Christmas ── */
+@keyframes ts-snow { 0% { transform: translateY(-12px); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(230px); opacity: 0; } }
+@keyframes ts-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes ts-fall { from { transform: translateY(-1300px); } to { transform: translateY(0); } }
+@keyframes ts-sleigh { 0% { transform: translate(118px, 8px); opacity: 0; } 10% { opacity: 0.9; } 88% { opacity: 0.9; } 100% { transform: translate(330px, -16px); opacity: 0; } }
+.bulb { animation: ts-twinkle 1.6s ease-in-out infinite; }
+.sleigh { animation: ts-sleigh 18s linear infinite; }
+.flake { animation: ts-fall 12s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bulb, .sleigh, .flake, .ts-skeleton { animation: none !important; }
+}
+
+/* screen readers only */
+.ts-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* InfoButton sheets */
+.ts-info { padding: 4px 24px 8px; }
+.ts-info p { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: var(--t3A3F4B, #3A3F4B); }

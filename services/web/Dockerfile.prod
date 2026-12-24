@@ -4,13 +4,15 @@
 
 ARG TS_IMAGE=python:3.12-slim-bullseye
 
-# Build the React + Vite v2 UI. Output ends up at services/web/thermostart/static/v2/.
+# Build the React + Vite v2 and v3 UIs. Output ends up at
+# services/web/thermostart/static/v2/ and static/v3/.
 FROM node:20-bookworm-slim AS frontend
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
 COPY frontend/ ./
 RUN mkdir -p /out && npx vite build --outDir /out
+RUN mkdir -p /out3 && npx vite build --config vite.v3.config.js --outDir /out3
 
 
 ###########
@@ -74,8 +76,9 @@ COPY ./entrypoint.sh $APP_HOME
 # copy project
 COPY . $APP_HOME
 
-# copy built v2 frontend bundle on top of the project tree
+# copy built v2 and v3 frontend bundles on top of the project tree
 COPY --from=frontend /out/ $APP_HOME/thermostart/static/v2/
+COPY --from=frontend /out3/ $APP_HOME/thermostart/static/v3/
 
 # chown all the files to the app user
 RUN chown -R app:app $APP_HOME

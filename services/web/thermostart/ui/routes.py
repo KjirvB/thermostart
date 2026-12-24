@@ -43,11 +43,11 @@ COOKIE_MAX_AGE = 60 * 60 * 24 * 365  # 1 year
 DEFAULT_UI = "v2"
 
 
-UI_VERSIONS = ("v2", "classic")
+UI_VERSIONS = ("v2", "v3", "classic")
 
 
 def _chosen_ui():
-    """Return 'v2' or 'classic' based on the cookie. Defaults to v2 for new visitors."""
+    """Return 'v2', 'v3' or 'classic' based on the cookie. Defaults to v2 for new visitors."""
     val = request.cookies.get(COOKIE_NAME, DEFAULT_UI)
     return val if val in UI_VERSIONS else "v2"
 
@@ -148,18 +148,23 @@ def home():
     chosen = _chosen_ui()
     if chosen == "v2":
         return redirect(url_for("ui.v2_home"))
+    if chosen == "v3":
+        return redirect(url_for("ui_v3.home"))
     return render_template("ui.html")
 
 
 @ui.route("/ui/v2")
 @login_required
 def v2_home():
+    # app_api imports this module, so import it here.
+    from thermostart.ui.app_api import build_model
+
     entry, css = _read_vite_manifest()
     return render_template(
         "v2/index.html",
         v2_entry=entry,
         v2_css=css,
-        initial_state=_build_thermostat_payload(current_user),
+        initial_state=build_model(current_user),
         device_id=current_user.get_id(),
     )
 
@@ -187,7 +192,7 @@ def thermostatmodel():
     return jsonify(_build_thermostat_payload(current_user))
 
 
-# Allowlisted setting fields that the v2 UI can update via session auth.
+# Allowlisted setting fields that the v2 and v3 UIs can update via session auth.
 # Mutations that touch the schedule, exceptions, or target temperature go through
 # the HA-friendly /thermostat/<device_id> API instead — keep this surface minimal.
 # Ranges are the firmware's (FIRMWARE-TAGS.md) or the database column's.
@@ -292,7 +297,9 @@ def v2_history():
 
     if current_user.log_opentherm:
         ts_epoch = func.cast(func.strftime("%s", ParsedMessage.timestamp), Integer)
-        bucket_ts_expr = (ts_epoch / bucket_s) * bucket_s
+        # "//": SQLAlchemy 2 turns "/" into a decimal division, which gives
+        # every reading a bucket of its own instead of averaging them.
+        bucket_ts_expr = (ts_epoch // bucket_s) * bucket_s
         rows = (
             db.session.query(
                 bucket_ts_expr.label("bucket_ts"),

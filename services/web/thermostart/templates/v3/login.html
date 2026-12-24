@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sign in · Thermostart</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+  <meta name="theme-color" content="#F3F4F7">
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    // The theme the v3 app last used (it stores it on every start). Before the
+    // app has run: its defaults, Christmas in December, else the system's choice.
+    (function () {
+      try {
+        var theme = localStorage.getItem("ts.v3.theme");
+        if (!theme) {
+          if (new Date().getMonth() === 11) theme = "christmas";
+          else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) theme = "dark";
+        }
+        if (theme === "dark" || theme === "christmas") {
+          document.documentElement.setAttribute("data-theme", theme);
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", theme === "dark" ? "#0E0F12" : "#0B2219");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* Palettes: the same as src-v3/theme.css. */
+    :root[data-theme="dark"] {
+      --bF3F4F7:#0E0F12;
+      --bFFFFFF:#191B21;
+      --b17181C:#474C59;
+      --bE4E6EC:#0A0B0D;
+      --bE1E4EA:#2A2D35;
+      --bECEEF3:#23262D;
+      --bD6D9E0:#353945;
+      --bE6E8EE:#23262D;
+      --bFFE6D4:#2E1D13;
+      --bFFE1CC:#40281A;
+      --bE3DEFC:#28244A;
+      --bFFF0B8:#3D340F;
+      --bFFF7D6:#332C11;
+      --bCDEFEA:#123632;
+      --bDCE8FD:#19273F;
+      --bFDE7E7:#3F1A1A;
+      --bD3F2E4:#143426;
+      --bFFF1E8:#2E1D13;
+      --bEEF3FD:#18233A;
+      --t17181C:#EDEEF1;
+      --t3A3F4B:#C3C8D1;
+      --t5E6472:#9CA3AF;
+      --t0F5132:#8FE3BB;
+      --t8A1C1C:#FFB4B4;
+      --tB13A0A:#FFA270;
+      --tB42318:#FF8A80;
+      --tC2410C:#FFA270;
+      --t5B21B6:#C4B5FD;
+      --lD6D9E0:#353945;
+      --lECEEF3:#23262D;
+      --lE1E4EA:#23262D;
+      --l17181C:#EDEEF1;
+      --lC2410C:#FFA270;
+      --sfECEEF3:#23262D;
+      --sf17181C:#EDEEF1;
+      --sf3A3F4B:#C3C8D1;
+      --sf5E6472:#9CA3AF;
+      --sfFFE1CC:#40281A;
+      --ss17181C:#EDEEF1;
+      --ss5E6472:#9CA3AF;
+      --ssECEEF3:#23262D;
+      --ssC2410C:#FFA270;
+      --link:#FFA270;
+      --linkh:#FFC2A0;
+      color-scheme:dark;
+    }
+    :root[data-theme="christmas"] {
+      --bF3F4F7:#0B2219;
+      --bFFFFFF:#15372A;
+      --b17181C:#C8303A;
+      --bE4E6EC:#08190F;
+      --bE1E4EA:#24493A;
+      --bECEEF3:#1E4536;
+      --bD6D9E0:#2E5646;
+      --bE6E8EE:#1E4536;
+      --bFFE6D4:#4A1E22;
+      --bFFE1CC:#5A3322;
+      --bE3DEFC:#2C2F55;
+      --bFFF0B8:#4D4313;
+      --bFFF7D6:#45391A;
+      --bCDEFEA:#17443A;
+      --bDCE8FD:#1D3350;
+      --bFDE7E7:#5A1E22;
+      --bD3F2E4:#1D4A33;
+      --bFFF1E8:#4A2A1E;
+      --bEEF3FD:#1C3048;
+      --t17181C:#F6F2E9;
+      --t3A3F4B:#CFE0D4;
+      --t5E6472:#A9C4B3;
+      --t0F5132:#A7F0C9;
+      --t8A1C1C:#FFC2C2;
+      --tB13A0A:#F2C14E;
+      --tB42318:#FF8A80;
+      --tC2410C:#F2C14E;
+      --t5B21B6:#C4B5FD;
+      --lD6D9E0:#2E5646;
+      --lECEEF3:#1E4536;
+      --lE1E4EA:#1E4536;
+      --l17181C:#F2C14E;
+      --lC2410C:#F2C14E;
+      --sfECEEF3:#24493A;
+      --sf17181C:#F6F2E9;
+      --sf3A3F4B:#CFE0D4;
+      --sf5E6472:#A9C4B3;
+      --sfFFE1CC:#5A3322;
+      --ss17181C:#F6F2E9;
+      --ss5E6472:#A9C4B3;
+      --ssECEEF3:#1E4536;
+      --ssC2410C:#F2C14E;
+      --link:#F2C14E;
+      --linkh:#F8D98A;
+      color-scheme:dark;
+    }
+
+    :root { --page: #E9EBF0; color-scheme: light; }
+    :root[data-theme="dark"] { --page: #050608; }
+    :root[data-theme="christmas"] { --page: #06130D; }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--page);
+      font-family: Inter, system-ui, sans-serif;
+      color: var(--t17181C, #17181C);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--link, #C2410C); }
+    a:hover { color: var(--linkh, #9A3412); }
+    button, input { font-family: inherit; }
+    :focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; }
+
+    .page {
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: calc(56px + env(safe-area-inset-top, 0px)) 24px calc(36px + env(safe-area-inset-bottom, 0px));
+      background: var(--bF3F4F7, #F3F4F7);
+      display: flex;
+      flex-direction: column;
+    }
+    .house { align-self: center; }
+    h1 {
+      margin: 18px 0 0;
+      text-align: center;
+      font-family: Sora, Inter, sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .lead { margin: 6px 0 0; text-align: center; font-size: 15px; color: var(--t5E6472, #5E6472); }
+    .notice {
+      margin: 20px 0 0;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      background: var(--bD3F2E4, #D3F2E4);
+      color: var(--t0F5132, #0F5132);
+    }
+    form { margin-top: 30px; display: flex; flex-direction: column; gap: 14px; }
+    label { display: block; font-size: 13px; color: var(--t3A3F4B, #3A3F4B); }
+    input[type="text"], input[type="password"] {
+      margin-top: 6px;
+      display: block;
+      width: 100%;
+      height: 52px;
+      padding: 0 16px;
+      border-radius: 16px;
+      border: 1px solid var(--lD6D9E0, #D6D9E0);
+      background: var(--bFFFFFF, #FFFFFF);
+      font-size: 16px;
+      color: var(--t17181C, #17181C);
+    }
+    input[aria-invalid="true"] { border: 2px solid #B42318; }
+    .field-error { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--tB42318, #B42318); }
+    .alert {
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      background: var(--bFDE7E7, #FDE7E7);
+      color: var(--t8A1C1C, #8A1C1C);
+    }
+    button[type="submit"] {
+      height: 54px;
+      border-radius: 16px;
+      border: none;
+      background: var(--b17181C, #17181C);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .footer {
+      margin-top: auto;
+      padding-top: 28px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--t5E6472, #5E6472);
+    }
+    .footer a { display: inline-block; padding: 12px 2px; font-weight: 600; text-decoration: none; }
+
+    /* Christmas: snow on the roof, fairy lights and a greeting. */
+    .xmas { display: none; }
+    :root[data-theme="christmas"] .xmas { display: inline; }
+    @keyframes ts-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .bulb { animation: ts-twinkle 1.6s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .bulb { animation: none; } }
+  </style>
+</head>
+<body>
+  {% set flashes = get_flashed_messages(with_categories=true) %}
+  {% set ns = namespace(failed=false) %}
+  {% for category, message in flashes %}{% if category == "danger" %}{% set ns.failed = true %}{% endif %}{% endfor %}
+  {% set id_errors = form.hardware_id.errors %}
+  {% set pw_errors = form.password.errors %}
+  <main class="page">
+    <svg class="house" width="108" height="99" viewBox="0 -20 240 220" aria-hidden="true">
+      <defs><clipPath id="ts-login-house"><path d="M120 10 L226 96 L206 96 L206 192 Q206 196 202 196 L38 196 Q34 196 34 192 L34 96 L14 96 Z"></path></clipPath></defs>
+      <g fill="none" stroke="#B8BDC8" stroke-width="4"><circle cx="176" cy="12" r="4"></circle><circle cx="186" cy="0" r="5.5"></circle><circle cx="199" cy="-12" r="7"></circle></g>
+      <rect x="164" y="24" width="20" height="40" rx="2" style="fill: var(--sfECEEF3, #ECEEF3)" stroke="#17181C" stroke-width="5"></rect>
+      <path d="M120 10 L226 96 L206 96 L206 192 Q206 196 202 196 L38 196 Q34 196 34 192 L34 96 L14 96 Z" style="fill: var(--sfECEEF3, #ECEEF3)"></path>
+      <rect x="0" y="80" width="240" height="120" fill="#FF9A5C" clip-path="url(#ts-login-house)"></rect>
+      <path d="M120 10 L226 96 L206 96 L206 192 Q206 196 202 196 L38 196 Q34 196 34 192 L34 96 L14 96 Z" fill="none" style="stroke: var(--ss17181C, #17181C)" stroke-width="5" stroke-linejoin="round"></path>
+      <g class="xmas">
+        <path d="M16 95 L120 11 L224 95" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"></path>
+        <rect x="161" y="19" width="26" height="8" rx="4" fill="#FFFFFF"></rect>
+        <path d="M40 102 Q80 116 120 102 Q160 116 200 102" fill="none" stroke="#2E5646" stroke-width="1.5"></path>
+        <circle class="bulb" cx="56" cy="106.5" r="4.5" fill="#E5484D" style="animation-delay: 0.00s"></circle>
+        <circle class="bulb" cx="80" cy="109" r="4.5" fill="#F2C14E" style="animation-delay: 0.27s"></circle>
+        <circle class="bulb" cx="104" cy="106.5" r="4.5" fill="#4CC38A" style="animation-delay: 0.54s"></circle>
+        <circle class="bulb" cx="136" cy="106.5" r="4.5" fill="#E5484D" style="animation-delay: 0.81s"></circle>
+        <circle class="bulb" cx="160" cy="109" r="4.5" fill="#F2C14E" style="animation-delay: 1.08s"></circle>
+        <circle class="bulb" cx="184" cy="106.5" r="4.5" fill="#4CC38A" style="animation-delay: 1.35s"></circle>
+      </g>
+    </svg>
+
+    <h1>Thermostart</h1>
+    <p class="lead">Sign in with your thermostat's ID.<span class="xmas"> · Merry Christmas</span></p>
+
+    {% for category, message in flashes if category == "success" %}
+    <p class="notice" role="status">{{ message }}</p>
+    {% endfor %}
+
+    <form method="post" action="" novalidate>
+      {{ form.hidden_tag() }}
+      {% if form.errors.get('csrf_token') %}
+      <div class="alert" role="alert">This page was open too long. Sign in again.</div>
+      {% endif %}
+
+      <div>
+        <label for="hardware_id">Thermostat ID</label>
+        <input id="hardware_id" name="hardware_id" type="text" value="{{ form.hardware_id.data or '' }}"
+               autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"
+               placeholder="e.g. AABB1234" required
+               {% if id_errors %}aria-invalid="true" aria-describedby="hardware_id-error"{% endif %}>
+        {% if id_errors %}
+        <p id="hardware_id-error" class="field-error">
+          {%- if form.hardware_id.data -%}
+          A thermostat ID has at most 20 characters.
+          {%- else -%}
+          Enter your thermostat's ID.
+          {%- endif -%}
+        </p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required
+               {% if pw_errors %}aria-invalid="true" aria-describedby="password-error"{% endif %}>
+        {% if pw_errors %}
+        <p id="password-error" class="field-error">Enter your password.</p>
+        {% endif %}
+      </div>
+
+      {% if ns.failed %}
+      <div class="alert" role="alert">That ID and password don't match. Check both and try again.</div>
+      {% endif %}
+
+      <button type="submit">Sign in</button>
+    </form>
+
+    <div class="footer">New thermostat? <a href="{{ url_for('auth.register_page', ui='v3') }}">Register it</a></div>
+  </main>
+</body>
+</html>

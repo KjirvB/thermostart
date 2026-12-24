@@ -38,6 +38,15 @@ def _v2_assets():
     return None, []
 
 
+def _wants_v3(next_url=None):
+    """The v3 look for the sign-in pages: going to /ui/v3, or v3 chosen before."""
+    if next_url and next_url.startswith("/ui/v3"):
+        return True
+    if request.args.get("ui") == "v3":
+        return True
+    return request.cookies.get("ui_version") == "v3"
+
+
 def _safe_next(next_url):
     """Return next_url if it is a safe relative path, else None."""
     if next_url and next_url.startswith("/") and not next_url.startswith("//"):
@@ -66,6 +75,8 @@ def register_page():
             "success",
         )
         return redirect(url_for("auth.login_page"))
+    if _wants_v3():
+        return render_template("v3/register.html", title="Register", form=form)
     return render_template("register.html", title="Sign Up", form=form)
 
 
@@ -85,7 +96,7 @@ def login_page():
             device.password = Config.AUTOLOGIN_PASSWORD
             db.session.commit()
         login_user(user=device)
-        # Go where the visitor was heading, not always /ui.
+        # Go where the visitor was heading (e.g. /ui/v3), not always /ui.
         return redirect(_safe_next(request.args.get("next")) or url_for("ui.home"))
     else:
         form = LoginForm()
@@ -103,6 +114,8 @@ def login_page():
                 "Login unsuccessful. Please check your hardware ID and password.",
                 "danger",
             )
+        if _wants_v3(next_url):
+            return render_template("v3/login.html", title="Sign in", form=form)
         if use_v2:
             _, css = _v2_assets()
             return render_template(
