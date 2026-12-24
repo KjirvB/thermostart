@@ -717,7 +717,10 @@ def thermostat(device_id):
         current_source = device.source
         target_temperature = _tenths_to_celsius(device.target_temperature)
         now_tz_aware = device.get_now_tz_aware()
-        schedule_preset = device.get_exception_predefined_label(now_tz_aware)
+        # Pause goes before a running exception, as on the thermostat itself.
+        schedule_preset = "none"
+        if current_source != Source.PAUSE.value:
+            schedule_preset = device.get_exception_predefined_label(now_tz_aware)
 
         if schedule_preset != "none":
             current_source = Source.EXCEPTION.value

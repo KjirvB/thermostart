@@ -359,6 +359,33 @@ class TestPauseSetpoint:
         assert data["source_name"] == "PAUSE"
         assert data["target_temperature"] == 12.0
 
+    @pytest.mark.parametrize(
+        "source, source_name, target, preset",
+        [("PAUSE", "PAUSE", 12.0, "none"), ("STD_WEEK", "EXCEPTION", 21.5, "comfort")],
+    )
+    def test_pause_goes_before_a_running_exception(
+        self, source, source_name, target, preset
+    ):
+        from thermostart.ts.utils import Source
+
+        year = datetime.now(timezone.utc).year
+        self._set(
+            source=Source[source].value,
+            target_temperature=120,
+            exceptions=[
+                {
+                    "start": [year - 1, 0, 1, 0, 0],
+                    "end": [year + 1, 11, 31, 0, 0],
+                    "temperature": "comfort",
+                }
+            ],
+        )
+
+        data = self.client.get("/thermostat/dev1").get_json()
+        assert data["source_name"] == source_name
+        assert data["target_temperature"] == target
+        assert data["schedule_preset"] == preset
+
 
 class TestThermostatModelPauseFields:
     def test_model_payload_has_pause_fields_in_tenths(self):

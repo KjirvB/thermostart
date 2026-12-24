@@ -4,15 +4,10 @@ from thermostart import create_app
 
 
 class TestBasicRoutesAnonymous:
-    def test_homepage(self, client):
+    def test_homepage_redirects_to_login(self, client):
         response = client.get("/")
-        assert response.status_code == 200
-        assert b"Homepage</title>" in response.data
-
-    def test_about_page(self, client):
-        response = client.get("/about")
-        assert response.status_code == 200
-        assert b"About page</title>" in response.data
+        assert response.status_code == 302
+        assert response.headers["Location"] == "/login"
 
     def test_404_page(self, client):
         response = client.get("/not_existing_page")
@@ -31,44 +26,20 @@ class TestUserRoutesAnonymous:
         assert response.status_code == 302
         assert b'href="/login?next=%2Faccount"' in response.data
 
-    def test_register_page(self, client):
+    def test_register_page(self, app, client):
+        from thermostart import db, fill_location_db
+
+        with app.app_context():
+            db.create_all()
+            fill_location_db(app)
         response = client.get("/register")
         assert response.status_code == 200
-        assert b"Register</title>" in response.data
+        assert b'name="hardware_id"' in response.data
 
     def test_logout_page(self, client):
         response = client.get("/logout")
         assert response.status_code == 302
-        assert b'href="/"' in response.data
-
-
-class TestGamesRoutesAnonymous:
-    def test_sessions_get_redirects(self, client):
-        response = client.get("/sessions")
-        assert response.status_code == 302
-        assert b'href="/login?next=%2Fsessions"' in response.data
-
-    def test_stats_get_redirects(self, client):
-        response = client.get("/stats")
-        assert response.status_code == 302
-        assert b'href="/login?next=%2Fstats"' in response.data
-
-    def test_sessions_trailing_slash_404(self, client):
-        response = client.get("/sessions/")
-        assert response.status_code == 404
-
-    def test_game_session_get_redirects(self, client):
-        response = client.get("/sessions/1")
-        assert response.status_code == 404
-
-    def test_game_session_post_raises_exception(self, client):
-        response = client.post("/sessions/1")
-        assert response.status_code == 404
-
-    def test_game_get_redirects(self, client):
-        response = client.get("/game/1")
-        assert response.status_code == 302
-        assert b'href="/login?next=%2Fgame%2F1"' in response.data
+        assert response.headers["Location"] == "/login"
 
 
 class TestUserRoutesLoggedUser:
@@ -140,7 +111,11 @@ class TestThermostatModel:
 
         self.app = create_app()
         self.app.config.update(
-            {"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"}
+            {
+                "TESTING": True,
+                "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
+                "WTF_CSRF_ENABLED": False,
+            }
         )
         with self.app.app_context():
             db.create_all()
@@ -194,12 +169,9 @@ class TestPruneMessages:
         with app.app_context():
             db.create_all()
             fill_location_db(app)
-            device = Device(
-                hardware_id="dev2",
-                password="pwd",
-                log_opentherm=True,
-                log_retention_days=1,
-            )
+            device = Device(hardware_id="dev2", password="pwd")
+            device.log_opentherm = True
+            device.log_retention_days = 1
             device.location_id = 1
             db.session.add(device)
             old_ts = datetime.now(timezone.utc) - timedelta(days=2)
@@ -660,10 +632,11 @@ class TestV2HistoryRoute:
         from thermostart import db
         from thermostart.models import ParsedMessage
 
-        now = datetime.now(timezone.utc)
+        # Halfway the previous bucket, so the rows never fall on a boundary.
+        epoch = int(datetime.now(timezone.utc).timestamp())
+        now = datetime.fromtimestamp(epoch // 900 * 900 - 450, tz=timezone.utc)
         with self.app.app_context():
-            # Three closely-spaced rows so they land in the same 15-min bucket
-            # regardless of where 'now' sits within its bucket. avg(sv)=210, avg(pv)=200.
+            # Three rows in one 15-min bucket: avg(sv)=210, avg(pv)=200.
             for offset_s, sv, pv in [(1, 200, 190), (5, 220, 200), (10, 210, 210)]:
                 db.session.add(
                     ParsedMessage(

@@ -297,7 +297,9 @@ def v2_history():
 
     if current_user.log_opentherm:
         ts_epoch = func.cast(func.strftime("%s", ParsedMessage.timestamp), Integer)
-        bucket_ts_expr = (ts_epoch / bucket_s) * bucket_s
+        # "//": SQLAlchemy 2 turns "/" into a decimal division, which gives
+        # every reading a bucket of its own instead of averaging them.
+        bucket_ts_expr = (ts_epoch // bucket_s) * bucket_s
         rows = (
             db.session.query(
                 bucket_ts_expr.label("bucket_ts"),
