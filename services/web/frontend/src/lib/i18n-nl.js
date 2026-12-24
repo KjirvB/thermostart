@@ -352,6 +352,8 @@ export default {
   Temperature: "Temperatuur",
   "Start date": "Begindatum",
   "Start time": "Begintijd",
+  "hours": "uren",
+  "minutes": "minuten",
   "End date": "Einddatum",
   "End time": "Eindtijd",
   "Overlaps “{name}” ({when}), which counts there: added first.":

@@ -3,19 +3,21 @@
 import React, { useState } from "react";
 import { Confirm, Icon, ProgramPick } from "../components/ui.jsx";
 import {
+  dateLabel,
   dayLabel,
   defaultRange,
   endParts,
   excName,
+  HOUR,
   isoDate,
+  MINUTE,
   overlapping,
   parseIsoDate,
-  parseTime,
   quickStarts,
   rangeLabel,
 } from "../lib/agenda.js";
 import { programLabel } from "../lib/blocks.js";
-import { hhmm } from "../lib/format.js";
+import { pad } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { DAY_MS, excEnd, excStart, makeException, startOfDay } from "../lib/schedule.js";
 import { replace } from "../router.js";
@@ -156,13 +158,13 @@ function Editor({ index, date }) {
       <section className="card stack" style={{ gap: 8, padding: "10px 12px" }}>
         <div className="when">
           <span className="lab">{t("Starts")}</span>
-          <Field type="date" label={t("Start date")} value={isoDate(start)} parse={parseIsoDate} onChange={setStartDate} />
-          <Field type="time" label={t("Start time")} value={hhmm(start)} parse={parseTime} onChange={setStartTime} />
+          <DateBox label={t("Start date")} value={start} now={now} onChange={setStartDate} />
+          <TimeBox label={t("Start time")} value={timeOfDay(start)} onChange={setStartTime} />
         </div>
         <div className="when">
           <span className="lab">{t("Ends")}</span>
-          <Field type="date" label={t("End date")} value={isoDate(end)} parse={parseIsoDate} onChange={(day) => set({ end: day + timeOfDay(end) })} />
-          <Field type="time" label={t("End time")} value={hhmm(end)} parse={parseTime} onChange={(time) => set({ end: startOfDay(end) + time })} />
+          <DateBox label={t("End date")} value={end} now={now} onChange={(day) => set({ end: day + timeOfDay(end) })} />
+          <TimeBox label={t("End time")} value={timeOfDay(end)} onChange={(time) => set({ end: startOfDay(end) + time })} />
         </div>
       </section>
       <p role="status" style={{ fontSize: 14, lineHeight: 1.45, color: valid ? "var(--ink-2)" : "var(--bad)" }}>
@@ -204,21 +206,61 @@ function Editor({ index, date }) {
   );
 }
 
-// A date or time box. While someone types, the browser reports half-filled
-// values: those stay in the box and only a complete one goes to the form.
-function Field({ type, label, value, parse, onChange }) {
+// Browsers write dates and times in their own language ("12/25/2026, 6:00 PM"),
+// not the app's. So the date is our text with the browser's input, invisible,
+// on top (it opens the calendar), and the time is two lists.
+function DateBox({ label, value, now, onChange }) {
+  // While someone types, the browser reports half-filled values: those stay in
+  // the box and only a complete one goes to the form.
   const [text, setText] = useState(null);
   return (
-    <input
-      type={type}
-      aria-label={label}
-      value={text ?? value}
-      onChange={(e) => {
-        setText(e.target.value);
-        const parsed = parse(e.target.value);
-        if (parsed !== null) onChange(parsed);
-      }}
-      onBlur={() => setText(null)}
-    />
+    <span className="datebox">
+      <span aria-hidden="true">{dateLabel(value, now)}</span>
+      <Icon name="schedule" size={16} />
+      <input
+        type="date"
+        aria-label={label}
+        value={text ?? isoDate(value)}
+        onClick={(e) => {
+          try {
+            e.currentTarget.showPicker();
+          } catch {
+            // Not supported: typing still works.
+          }
+        }}
+        onChange={(e) => {
+          setText(e.target.value);
+          const day = parseIsoDate(e.target.value);
+          if (day !== null) onChange(day);
+        }}
+        onBlur={() => setText(null)}
+      />
+    </span>
+  );
+}
+
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const FIVES = Array.from({ length: 12 }, (_, i) => i * 5);
+
+// value: ms after midnight
+function TimeBox({ label, value, onChange }) {
+  const hour = Math.floor(value / HOUR);
+  const minute = Math.floor((value % HOUR) / MINUTE);
+  const minutes = FIVES.includes(minute) ? FIVES : [...FIVES, minute].sort((a, b) => a - b);
+  const list = (name, current, options, change) => (
+    <select aria-label={`${label}, ${name}`} value={current} onChange={(e) => change(Number(e.target.value))}>
+      {options.map((n) => (
+        <option key={n} value={n}>
+          {pad(n)}
+        </option>
+      ))}
+    </select>
+  );
+  return (
+    <span className="timepick">
+      {list(t("hours"), hour, HOURS, (h) => onChange(h * HOUR + minute * MINUTE))}
+      <span aria-hidden="true">:</span>
+      {list(t("minutes"), minute, minutes, (m) => onChange(hour * HOUR + m * MINUTE))}
+    </span>
   );
 }

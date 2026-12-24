@@ -2,7 +2,7 @@
 // (see schedule.js), so read them with getUTC*().
 import { t } from "./i18n.js";
 
-const pad = (n) => String(n).padStart(2, "0");
+export const pad = (n) => String(n).padStart(2, "0");
 
 // Upper-case the first letter, for headings that start with a day name
 // (Dutch writes "zaterdag" in lower case mid-sentence).

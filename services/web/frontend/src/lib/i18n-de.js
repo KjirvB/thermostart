@@ -252,6 +252,8 @@ export default {
   "Temperature": "Temperatur",
   "Start date": "Startdatum",
   "Start time": "Startzeit",
+  "hours": "Stunden",
+  "minutes": "Minuten",
   "End date": "Enddatum",
   "End time": "Endzeit",
   "The end has to be after the start.": "Das Ende muss nach dem Beginn liegen.",
