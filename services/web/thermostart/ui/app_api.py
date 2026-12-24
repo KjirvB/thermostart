@@ -129,6 +129,10 @@ def account():
         abort(400, description="unknown location")
     device = db.session.get(Device, current_user.get_id())
     if device.location_id != location.id:
+        old = db.session.get(Location, device.location_id)
+        if device.exceptions and (old is None or old.timezone != location.timezone):
+            # Exceptions were sent as UTC, worked out for the old time zone.
+            device.cal_synced = False
         device.location_id = location.id
         # Fetch the outside temperature for the new place on the next poll.
         device.outside_temperature_timestamp = 0

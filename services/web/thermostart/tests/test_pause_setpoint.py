@@ -8,6 +8,7 @@ a malformed <CAL> makes it erase its calendar, so the exact string matters.
 
 import re
 import time
+from datetime import datetime, timezone
 from urllib.parse import urlencode
 
 import pytest
@@ -15,10 +16,11 @@ import pytest
 from thermostart import create_app
 
 # Output of _calendar_payload() for _schedule_device() before the "b" record
-# was added (dev @ f44515b, time.timezone = 0). The s/x part must stay identical.
+# was added (dev @ f44515b); the exceptions are Amsterdam time, sent as UTC. The
+# s/x part must stay identical.
 BASELINE_SCHEDULE = (
     "s106301851s122001600s407152151s723450500"
-    "x6B2D09406B2FCF681500Xx6B36EC806B383E002151X"
+    "x6B2CFB306B2FC1581500Xx6B36DE706B382FF02151X"
 )
 
 CAL_RE = re.compile(r"^(s\d{9}|x[0-9A-F]{16}\d{4}X)*b\d{4}$")
@@ -115,16 +117,55 @@ class TestPauseSetpoint:
             assert device.pause_dhw is False
         assert self._payload().endswith("b0500")
 
-    def test_schedule_part_is_byte_identical_to_before(self, monkeypatch):
+    def test_schedule_part_is_byte_identical_to_before(self):
         from thermostart.ts.routes import _schedule_payload
 
-        monkeypatch.setattr(time, "timezone", 0)
         with self.app.app_context():
             assert _schedule_payload(self._device()) == BASELINE_SCHEDULE
         assert self._payload() == BASELINE_SCHEDULE + "b0500"
 
-    def test_exactly_one_full_pause_record_at_the_end(self, monkeypatch):
-        monkeypatch.setattr(time, "timezone", 0)
+    @pytest.mark.parametrize("server_offset", [0, -3600, 18000])
+    @pytest.mark.parametrize(
+        "start, end, utc_start, utc_end",
+        [
+            # winter: UTC+1
+            (
+                [2026, 11, 24, 15, 0],
+                [2026, 11, 24, 19, 0],
+                "2026-12-24T14:00",
+                "2026-12-24T18:00",
+            ),
+            # summer: UTC+2, end at midnight written as hour 24
+            (
+                [2026, 6, 31, 18, 30],
+                [2026, 6, 31, 24, 0],
+                "2026-07-31T16:30",
+                "2026-07-31T22:00",
+            ),
+            # over the change to summer time
+            (
+                [2027, 2, 27, 12, 0],
+                [2027, 2, 28, 12, 0],
+                "2027-03-27T11:00",
+                "2027-03-28T10:00",
+            ),
+        ],
+    )
+    def test_exception_times_are_the_thermostats_not_the_servers(
+        self, monkeypatch, server_offset, start, end, utc_start, utc_end
+    ):
+        monkeypatch.setattr(time, "timezone", server_offset)
+        block = {"start": start, "end": end, "temperature": "comfort"}
+        self._set(standard_week=[], exceptions=[block])
+        sent = re.match(r"x([0-9A-F]{8})([0-9A-F]{8})2151X", self._payload())
+        assert [
+            datetime.fromtimestamp(int(value, 16), timezone.utc).strftime(
+                "%Y-%m-%dT%H:%M"
+            )
+            for value in sent.groups()
+        ] == [utc_start, utc_end]
+
+    def test_exactly_one_full_pause_record_at_the_end(self):
         self._set(pause_setpoint=120, pause_dhw=True)
         payload = self._payload()
 

@@ -44,6 +44,33 @@ class TestAppApi(_Base):
         response = self.client.put("/ui/v2/api/account", json={"location_id": 999})
         assert response.status_code == 400
 
+    def test_other_time_zone_resends_the_exceptions(self):
+        from thermostart import db
+        from thermostart.models import Location
+
+        with self.app.app_context():
+            db.session.add(
+                Location(
+                    id=3,
+                    country="United Kingdom",
+                    city="London",
+                    latitude=51.5,
+                    longitude=-0.1,
+                    timezone="Europe/London",
+                )
+            )
+            db.session.commit()
+        block = {
+            "start": [2026, 11, 24, 15, 0],
+            "end": [2026, 11, 24, 19, 0],
+            "temperature": "home",
+        }
+        self._set(exceptions=[block], cal_synced=True)
+        self.client.put("/ui/v2/api/account", json={"location_id": 2})
+        assert self._get("cal_synced") == (True,)
+        self.client.put("/ui/v2/api/account", json={"location_id": 3})
+        assert self._get("cal_synced") == (False,)
+
     def test_page_has_the_full_model(self, monkeypatch):
         monkeypatch.setattr(
             "thermostart.ui.routes._read_vite_manifest", lambda: ("main.js", [])

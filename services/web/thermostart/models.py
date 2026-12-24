@@ -190,6 +190,19 @@ class Device(UserMixin, db.Model):
             return datetime.now(timezone.utc)
         return datetime.now(pytz.timezone(location.timezone))
 
+    def local_to_epoch(self, moment):
+        """[year, month from 0, day, hour, minute] on the thermostat's own clock
+        as UTC seconds, which is what the thermostat compares exceptions with.
+
+        Not the server's time zone: the container runs in UTC. The offset is the
+        one of that date (summer or winter time). Hour 24 is midnight after it.
+        """
+        year, month, day, hour, minute = moment[:5]
+        local = datetime(year, month + 1, day) + timedelta(hours=hour, minutes=minute)
+        location = db.session.get(Location, self.location_id)
+        zone = pytz.timezone(location.timezone) if location is not None else pytz.utc
+        return int(zone.localize(local).timestamp())
+
     def get_exception_predefined_label(self, now_tz_aware):
         for block in self.exceptions:
             start = block["start"]

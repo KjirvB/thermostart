@@ -347,26 +347,8 @@ def _schedule_payload(device):
     exc_week = ""
     for block in device.exceptions:
         preset = block["temperature"]
-        start = datetime(
-            block["start"][0],
-            block["start"][1] + 1,
-            block["start"][2],
-            0,
-            0,
-            tzinfo=timezone(timedelta(seconds=-time.timezone)),
-        )
-        end = datetime(
-            block["end"][0],
-            block["end"][1] + 1,
-            block["end"][2],
-            0,
-            0,
-            tzinfo=timezone(timedelta(seconds=-time.timezone)),
-        )
-        start = start + timedelta(hours=block["start"][3], minutes=block["start"][4])
-        end = end + timedelta(hours=block["end"][3], minutes=block["end"][4])
-        start = int(start.astimezone(timezone.utc).timestamp())
-        end = int(end.astimezone(timezone.utc).timestamp())
+        start = device.local_to_epoch(block["start"])
+        end = device.local_to_epoch(block["end"])
         exc_week += "x{:08X}{:08X}{:03d}{:01d}X".format(
             start,
             end,
