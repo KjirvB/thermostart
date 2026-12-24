@@ -3,7 +3,7 @@
 // Design: Account.dc.html.
 import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
-import { t } from "../i18n.js";
+import { t } from "../../src/lib/i18n.js";
 import { useStore } from "../store.jsx";
 import { Header, Icon, InfoButton } from "../components/ui.jsx";
 import { MUTED, SettingsCard, SettingsLabel } from "../components/SettingsControls.jsx";

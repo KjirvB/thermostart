@@ -6,15 +6,19 @@ React app served at `/ui/v3` (Flask: `thermostart/ui/v3.py`, template
 
 ## Files
 
+The logic v3 shares with v2 is in `../src/lib` and belongs to v2: v3 can be
+removed by deleting this folder, `vite.v3.config.js`, `ui/v3.py`, `templates/v3`
+and their mentions, without touching v2.
+
 | File | What |
 |---|---|
 | `main.jsx`, `App.jsx` | entry; shell with theme, hash routes, bottom nav, toasts |
 | `store.jsx` | `useStore()`: model, actions (all changes), toasts, prefs, `now` |
 | `api.js` | REST calls |
-| `boiler.js` | decode raw OpenTherm values, flame/heating flags, `burning(model)` |
-| `schedule.js` | week blocks, exceptions, next change, painting a range; program names/colours |
-| `format.js` | `deg()`, `hhmm()`, dates, durations |
-| `i18n.js`, `i18n-nl.js` | `t("English text", vars)`; Dutch dictionary keyed by the English |
+| `../src/lib/boiler.js` | decode raw OpenTherm values, flame/heating flags, `burning(model)` |
+| `../src/lib/schedule.js` | week blocks, exceptions, next change, painting a range; program names/colours |
+| `../src/lib/format.js` | `deg()`, `hhmm()`, dates, durations |
+| `../src/lib/i18n.js`, `i18n-nl.js` | `t("English text", vars)`; Dutch dictionary keyed by the English |
 | `theme.css` | `ts-*` classes and the dark/Christmas palettes |
 | `components/ui.jsx` | Header, Nav, Segmented, Switch, Stepper, Sheet, Confirm, Toasts, Icon, routing |
 | `screens/*.jsx` | one file per screen |

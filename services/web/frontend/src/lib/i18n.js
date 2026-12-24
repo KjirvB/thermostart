@@ -7,6 +7,11 @@ import NL from "./i18n-nl.js";
 const DICTS = { nl: NL };
 let lang = "en";
 
+// v2 adds German; v3 has Dutch and English only.
+export function addLanguage(code, dictionary) {
+  DICTS[code] = dictionary;
+}
+
 export function langFromLocale(locale) {
   const short = String(locale || "en").slice(0, 2).toLowerCase();
   return DICTS[short] ? short : "en";

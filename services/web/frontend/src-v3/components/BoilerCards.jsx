@@ -4,8 +4,8 @@
 // supported) and "zero" (always 0) are named once in "This boiler doesn't
 // report"; "unknown" (not enough polls yet) is not claimed either way.
 import React, { useState } from "react";
-import { t } from "../i18n.js";
-import { DEAD, boilerFlags, f88 } from "../boiler.js";
+import { t } from "../../src/lib/i18n.js";
+import { DEAD, boilerFlags, f88 } from "../../src/lib/boiler.js";
 import { InfoButton } from "./ui.jsx";
 
 // ── values ──

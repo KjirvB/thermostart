@@ -4,7 +4,7 @@
 // (again after 2 minutes); the history query is heavy on the server.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
-import { t, tc } from "../i18n.js";
+import { t, tc } from "../../src/lib/i18n.js";
 import { useStore } from "../store.jsx";
 import { Skeleton } from "../components/ui.jsx";
 import HistoryChart from "../components/HistoryChart.jsx";
@@ -17,7 +17,7 @@ import {
   periodRows,
   summarize,
   toSeries,
-} from "../components/HistoryData.js";
+} from "../../src/lib/history.js";
 
 const REFETCH_AFTER_S = 120;
 

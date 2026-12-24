@@ -1,6 +1,6 @@
 // Shared building blocks of the v3 app. Styles: theme.css (ts-* classes).
 import React, { useEffect, useRef, useState } from "react";
-import { t, tc } from "../i18n.js";
+import { t, tc } from "../../src/lib/i18n.js";
 import { useStore } from "../store.jsx";
 
 // ── routing (hash based: #/schedule/week?day=3) ──

@@ -1,7 +1,7 @@
 // The house on Home (design: Main.dc.html). It fills up to the room
 // temperature's level; smoke rises from the chimney while the boiler burns.
 import React from "react";
-import { t } from "../i18n.js";
+import { t } from "../../src/lib/i18n.js";
 
 export const HOUSE_PATH = "M120 10 L226 96 L206 96 L206 192 Q206 196 202 196 L38 196 Q34 196 34 192 L34 96 L14 96 Z";
 

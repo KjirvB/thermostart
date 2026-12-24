@@ -5,10 +5,10 @@
 //
 // Times are minutes from the day's 00:00; an end past 1440 is on the next day.
 import React, { useEffect, useRef, useState } from "react";
-import { t } from "../i18n.js";
+import { t } from "../../src/lib/i18n.js";
 import { useStore } from "../store.jsx";
-import { dayBlocks, minuteOfDay, program, programAt, weekday } from "../schedule.js";
-import { dayName } from "../format.js";
+import { dayBlocks, minuteOfDay, program, programAt, weekday } from "../../src/lib/schedule.js";
+import { dayName } from "../../src/lib/format.js";
 import {
   applyBlock,
   clock,

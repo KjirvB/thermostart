@@ -5,9 +5,9 @@
 // −/+ show the new value at once and save 0.6 s after the last tap, so a run
 // of taps sends one change.
 import React, { useEffect, useRef, useState } from "react";
-import { t } from "../i18n.js";
+import { t } from "../../src/lib/i18n.js";
 import { useStore } from "../store.jsx";
-import { hasHotWaterControl, PROGRAMS } from "../schedule.js";
+import { hasHotWaterControl, PROGRAMS } from "../../src/lib/schedule.js";
 import { programName } from "../components/ScheduleParts.jsx";
 import { InfoButton } from "../components/ui.jsx";
 

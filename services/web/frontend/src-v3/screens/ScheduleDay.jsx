@@ -2,10 +2,10 @@
 // a 24-hour column, a handle on every change to move it in 15-minute steps,
 // and the programs with their temperatures.
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { t } from "../i18n.js";
+import { t } from "../../src/lib/i18n.js";
 import { useStore } from "../store.jsx";
-import { carriedFrom, minuteOfDay, program, PROGRAMS, weekday } from "../schedule.js";
-import { dayName, dayShort } from "../format.js";
+import { carriedFrom, minuteOfDay, program, PROGRAMS, weekday } from "../../src/lib/schedule.js";
+import { dayName, dayShort } from "../../src/lib/format.js";
 import { navigate } from "../components/ui.jsx";
 import {
   blockHref,

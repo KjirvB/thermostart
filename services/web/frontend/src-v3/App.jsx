@@ -1,6 +1,6 @@
 // Shell of the v3 app: theme, routes, bottom navigation, messages.
 import React, { useEffect, useState } from "react";
-import { t } from "./i18n.js";
+import { t } from "../src/lib/i18n.js";
 import { useStore } from "./store.jsx";
 import { LoadFailed, Nav, Skeleton, Toasts, useRoute } from "./components/ui.jsx";
 import Home from "./screens/Home.jsx";

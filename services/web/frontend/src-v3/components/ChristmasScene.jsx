@@ -3,7 +3,7 @@
 // the target rises. Tapping the scene shakes the snow. The animations
 // (.bulb, .sleigh, .flake) and their reduced-motion fallback are in theme.css.
 import React, { useMemo } from "react";
-import { t } from "../i18n.js";
+import { t } from "../../src/lib/i18n.js";
 import { HOUSE_PATH, fillRect } from "./House.jsx";
 
 // How far the snowman has melted (0..1) at a target in °C.

@@ -5,8 +5,8 @@
 // The SVG is drawn in pixels of its own width (measured), so text is never
 // stretched; 180 px high as in the design (plot from y 10 to 170).
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { t } from "../i18n.js";
-import { axisTicks, tipText } from "./HistoryData.js";
+import { t } from "../../src/lib/i18n.js";
+import { axisTicks, tipText } from "../../src/lib/history.js";
 
 const H = 180;
 const TOP = 10;

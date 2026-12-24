@@ -156,12 +156,15 @@ def home():
 @ui.route("/ui/v2")
 @login_required
 def v2_home():
+    # app_api imports this module, so import it here.
+    from thermostart.ui.app_api import build_model
+
     entry, css = _read_vite_manifest()
     return render_template(
         "v2/index.html",
         v2_entry=entry,
         v2_css=css,
-        initial_state=_build_thermostat_payload(current_user),
+        initial_state=build_model(current_user),
         device_id=current_user.get_id(),
     )
 

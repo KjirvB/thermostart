@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-skin="paper">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>ThermoSmart</title>
@@ -7,11 +7,17 @@
   <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=DotGothic16&family=VT323&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   {% for href in v2_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='v2/' + href) }}">
   {% endfor %}
   <script>
+    // The chosen look, before the first paint (see src/theme.js).
+    try {
+      var look = localStorage.getItem("ui.theme") || "system";
+      if (look === "system") look = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", look);
+    } catch (e) { /* private mode */ }
     window.__INITIAL_STATE__ = {{ initial_state|tojson }};
     window.__DEVICE_ID__ = {{ device_id|tojson }};
   </script>

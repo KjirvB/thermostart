@@ -4,9 +4,9 @@
 //
 // Times in a series are epoch seconds; they are shown in the thermostat's
 // own clock via localFromEpoch() ("fake UTC" ms, read with getUTC*).
-import { t } from "../i18n.js";
-import { DAY_NAMES, MONTHS_SHORT, dayAbbr, degC, duration, hhmm } from "../format.js";
-import { DAY_MS, localFromEpoch, program, startOfDay, weekday } from "../schedule.js";
+import { t } from "./i18n.js";
+import { DAY_NAMES, MONTHS_SHORT, dayAbbr, degC, duration, hhmm } from "./format.js";
+import { DAY_MS, localFromEpoch, program, startOfDay, weekday } from "./schedule.js";
 
 export const RANGES = [
   { value: "24h", label: "24 hours", bucket: 900 },
@@ -54,7 +54,7 @@ const dayMonth = (ms) => {
 // "Tue" for 7 days, "28 Nov" for 30 days.
 const dayLabel = (range, ms) => (range === "30d" ? dayMonth(ms) : dayShort3(ms));
 
-function bucketTime(range, localMs) {
+export function bucketTime(range, localMs) {
   if (range === "7d") return `${dayShort3(localMs)} ${hhmm(localMs)}`;
   if (range === "30d") return `${dayMonth(localMs)} ${hhmm(localMs)}`;
   return hhmm(localMs);
@@ -243,29 +243,29 @@ function eventText(e) {
 // moments: the /moments answer, or null when it failed or isn't there.
 // Headline: the latest warm-up's outcome plus the coolest moment; without
 // one, the average from the chart. Rows: the events; without any, the
-// coolest and warmest moment.
+// coolest and warmest moment. cool and warm: those two as { t, room }, to the
+// minute when the server knows them, else the chart's bucket.
 export function dayFacts(s, moments, timeZone) {
   const at = (epoch) => hhmm(localFromEpoch(epoch, timeZone));
   const ok = !!moments && moments.available !== false && Array.isArray(moments.events);
   const events = ok ? moments.events.filter((e) => e && typeof e.t === "number") : [];
 
   const outcome = [...events].reverse().find((e) => e.kind === "reached" || e.kind === "not_reached");
-  let headline;
+  const cool = ok && moments.coolest ? moments.coolest : s.coolest && { t: s.coolest.t0, room: s.coolest.room };
+  const warm = ok && moments.warmest ? moments.warmest : s.warmest && { t: s.warmest.t0, room: s.warmest.room };
+  // lead: the one line v2 shows on Home.
+  const lead = outcome ? outcomeSentence(outcome, at) : averageHeadline(s);
+  let headline = lead;
   if (outcome) {
-    headline = outcomeSentence(outcome, at);
     if (moments.coolest) {
       headline += ` ${t("Coolest was {v} at {time}.", { v: degC(moments.coolest.room), time: at(moments.coolest.t) })}`;
     }
-  } else {
-    headline = averageHeadline(s);
   }
 
   let rows = events
     .map((e) => ({ when: at(e.t), text: eventText(e) }))
     .filter((r) => r.text);
   if (!rows.length) {
-    const cool = ok && moments.coolest ? moments.coolest : s.coolest && { t: s.coolest.t0, room: s.coolest.room };
-    const warm = ok && moments.warmest ? moments.warmest : s.warmest && { t: s.warmest.t0, room: s.warmest.room };
     const extremes = [];
     if (cool) extremes.push({ t: cool.t, text: t("Coolest, {v}", { v: degC(cool.room) }) });
     if (warm && (!cool || warm.t !== cool.t)) extremes.push({ t: warm.t, text: t("Warmest, {v}", { v: degC(warm.room) }) });
@@ -276,5 +276,5 @@ export function dayFacts(s, moments, timeZone) {
   if (ok && moments.brief_dips > 0) {
     rows = [...rows, { when: "", text: t("Short dips: {n}", { n: moments.brief_dips }) }];
   }
-  return { headline, rows };
+  return { lead, headline, rows, cool, warm };
 }

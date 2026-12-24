@@ -1,8 +1,8 @@
 // Helpers for the Agenda and the exception editor. Times are "fake UTC" ms in
 // the thermostat's own clock (see schedule.js): read them with getUTC*().
-import { t } from "../i18n.js";
-import { dayName, duration, hhmm, MONTHS, shortDate } from "../format.js";
-import { carriedFrom, DAY_MS, excEnd, excStart, program, startOfDay, toExcTime, WEEK_MINUTES, weekday } from "../schedule.js";
+import { t } from "./i18n.js";
+import { dayName, duration, hhmm, MONTHS, shortDate } from "./format.js";
+import { carriedFrom, DAY_MS, excEnd, excStart, program, startOfDay, toExcTime, WEEK_MINUTES, weekday } from "./schedule.js";
 
 export const MINUTE = 60000;
 export const HOUR = 60 * MINUTE;

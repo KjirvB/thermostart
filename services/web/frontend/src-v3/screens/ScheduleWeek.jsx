@@ -4,10 +4,10 @@
 // two blocks. Every block is also a button, so the keyboard gets to the block
 // editor.
 import React, { useMemo, useRef, useState } from "react";
-import { t } from "../i18n.js";
+import { t } from "../../src/lib/i18n.js";
 import { useStore } from "../store.jsx";
-import { minuteOfDay, program, PROGRAMS, setBlock, weekday } from "../schedule.js";
-import { dayName } from "../format.js";
+import { minuteOfDay, program, PROGRAMS, setBlock, weekday } from "../../src/lib/schedule.js";
+import { dayName } from "../../src/lib/format.js";
 import { navigate } from "../components/ui.jsx";
 import {
   blockHref,

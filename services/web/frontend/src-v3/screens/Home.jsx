@@ -2,9 +2,9 @@
 // temperature, what the thermostat follows, the target, and today's schedule.
 // In the Christmas theme the house becomes a snowy scene.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { t, tc } from "../i18n.js";
+import { t, tc } from "../../src/lib/i18n.js";
 import { useStore } from "../store.jsx";
-import { burning } from "../boiler.js";
+import { burning } from "../../src/lib/boiler.js";
 import {
   DAY_MS,
   SOURCE,
@@ -21,8 +21,8 @@ import {
   scheduledAt,
   startOfDay,
   weekday,
-} from "../schedule.js";
-import { cap, dayName, duration, hhmm, minutesToHhmm, shortDate } from "../format.js";
+} from "../../src/lib/schedule.js";
+import { cap, dayName, duration, hhmm, minutesToHhmm, shortDate } from "../../src/lib/format.js";
 import House from "../components/House.jsx";
 import ChristmasScene, { Garland, Snowfall, meltAt } from "../components/ChristmasScene.jsx";
 

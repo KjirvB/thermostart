@@ -4,9 +4,9 @@
 // actions.saveSettings (rolled back with a message if the server refuses).
 import React, { useEffect, useRef, useState } from "react";
 import { downloadFirmware } from "../api.js";
-import { deg, hhmm } from "../format.js";
-import { langFromLocale, t } from "../i18n.js";
-import { hasHotWaterControl, localFromEpoch } from "../schedule.js";
+import { deg, hhmm } from "../../src/lib/format.js";
+import { langFromLocale, t } from "../../src/lib/i18n.js";
+import { hasHotWaterControl, localFromEpoch } from "../../src/lib/schedule.js";
 import { useStore } from "../store.jsx";
 import {
   Chevron,

@@ -7,8 +7,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { api, INITIAL_MODEL } from "./api.js";
-import { langFromLocale, setLang, t } from "./i18n.js";
-import { localNow, scheduledAt, SOURCE } from "./schedule.js";
+import { langFromLocale, setLang, t } from "../src/lib/i18n.js";
+import { localNow, scheduledAt, SOURCE } from "../src/lib/schedule.js";
 
 const Ctx = createContext(null);
 

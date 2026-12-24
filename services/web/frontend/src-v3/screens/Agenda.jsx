@@ -2,9 +2,9 @@
 // with the tapped day laid out, then what runs now, what is coming up and the
 // past ones. Design: Agenda.dc.html.
 import React, { useEffect, useRef, useState } from "react";
-import { t } from "../i18n.js";
+import { t } from "../../src/lib/i18n.js";
 import { useStore } from "../store.jsx";
-import { activeException, excEnd, excStart, program, splitExceptions, startOfDay, toExcTime } from "../schedule.js";
+import { activeException, excEnd, excStart, program, splitExceptions, startOfDay, toExcTime } from "../../src/lib/schedule.js";
 import { AgendaCalendar, AgendaDay } from "../components/AgendaCalendar.jsx";
 import {
   dateLabel,
@@ -15,7 +15,7 @@ import {
   programLabel,
   rangeLabel,
   tempLabel,
-} from "../components/AgendaUtil.js";
+} from "../../src/lib/agenda.js";
 
 // Past exceptions shown before "Show all".
 const PAST_LIMIT = 5;

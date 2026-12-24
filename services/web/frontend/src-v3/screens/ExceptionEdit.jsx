@@ -2,11 +2,11 @@
 // without it a new one is added, on the day of ?date=YYYY-MM-DD if given.
 // Design: NewException.dc.html (new, edit, end before start).
 import React, { useRef, useState } from "react";
-import { t } from "../i18n.js";
+import { t } from "../../src/lib/i18n.js";
 import { useStore } from "../store.jsx";
 import { Confirm, Header, navigate } from "../components/ui.jsx";
-import { hhmm } from "../format.js";
-import { DAY_MS, excEnd, excStart, makeException, PROGRAMS, startOfDay } from "../schedule.js";
+import { hhmm } from "../../src/lib/format.js";
+import { DAY_MS, excEnd, excStart, makeException, PROGRAMS, startOfDay } from "../../src/lib/schedule.js";
 import { AgendaPickerField } from "../components/AgendaField.jsx";
 import {
   dateLabel,
@@ -22,7 +22,7 @@ import {
   quickStarts,
   rangeLabel,
   tempLabel,
-} from "../components/AgendaUtil.js";
+} from "../../src/lib/agenda.js";
 
 const NAME_MAX = 40;
 const TEXT = "var(--t17181C, #17181C)";

@@ -709,7 +709,7 @@ def _rows(start, minutes, pv, csv, src=3, burn=None, onoff=False):
 
 class TestMoments:
     def test_warm_up(self):
-        from thermostart.ui.v3 import compute_moments
+        from thermostart.ui.app_api import compute_moments
 
         start = datetime(2026, 12, 10, 5, 0)
         # 06:45 local = 05:45 UTC; setpoint 16 -> 18.5; the room needs 52 minutes
@@ -730,7 +730,7 @@ class TestMoments:
         assert result["coolest"]["room"] == 15.8
 
     def test_not_reached_before_the_next_change(self):
-        from thermostart.ui.v3 import compute_moments
+        from thermostart.ui.app_api import compute_moments
 
         start = datetime(2026, 12, 10, 5, 0)
         rows = _rows(
@@ -745,7 +745,7 @@ class TestMoments:
         assert events[0]["program"] == "comfort"
 
     def test_no_warm_up_when_the_room_is_already_warm(self):
-        from thermostart.ui.v3 import compute_moments
+        from thermostart.ui.app_api import compute_moments
 
         start = datetime(2026, 12, 10, 14, 0)
         rows = _rows(start, 60, pv=198, csv=lambda m: 190 if m < 30 else 195)
@@ -754,7 +754,7 @@ class TestMoments:
     def test_overshoot_decay_is_not_flagged(self):
         """The old rule's main false alarm: the room coming back down after a
         burn overshoots (19.5 -> 18.5 in 30 minutes, burner off)."""
-        from thermostart.ui.v3 import compute_moments
+        from thermostart.ui.app_api import compute_moments
 
         start = datetime(2026, 12, 10, 13, 0)
         rows = _rows(
@@ -765,7 +765,7 @@ class TestMoments:
         assert result["brief_dips"] == 0
 
     def test_cold_despite_heating(self):
-        from thermostart.ui.v3 import compute_moments
+        from thermostart.ui.app_api import compute_moments
 
         start = datetime(2026, 12, 10, 9, 0)
         # setpoint 18.5 all along; from minute 70 the room sits at 17.2 for
@@ -789,7 +789,7 @@ class TestMoments:
         assert cold["room"] == 17.2
 
     def test_on_off_boiler_uses_hv(self):
-        from thermostart.ui.v3 import compute_moments
+        from thermostart.ui.app_api import compute_moments
 
         start = datetime(2026, 12, 10, 9, 0)
         rows = _rows(
@@ -812,7 +812,7 @@ class TestMoments:
         ],
     )
     def test_not_cold_despite_heating(self, burn, csv):
-        from thermostart.ui.v3 import compute_moments
+        from thermostart.ui.app_api import compute_moments
 
         start = datetime(2026, 12, 10, 9, 0)
         rows = _rows(
@@ -821,7 +821,7 @@ class TestMoments:
         assert compute_moments(rows, PROGRAMS)["events"] == []
 
     def test_at_most_one_cold_event_per_two_hours(self):
-        from thermostart.ui.v3 import compute_moments
+        from thermostart.ui.app_api import compute_moments
 
         start = datetime(2026, 12, 10, 6, 0)
         cold = (
@@ -836,7 +836,7 @@ class TestMoments:
 
     def test_brief_dips_are_counted_not_flagged(self):
         """An outside door: 18.0 -> 17.0 in four minutes, back within ten."""
-        from thermostart.ui.v3 import compute_moments
+        from thermostart.ui.app_api import compute_moments
 
         def pv(m):
             for at in (60, 120):
@@ -854,7 +854,7 @@ class TestMoments:
         assert result["brief_dips"] == 2
 
     def test_empty(self):
-        from thermostart.ui.v3 import compute_moments
+        from thermostart.ui.app_api import compute_moments
 
         assert compute_moments([], PROGRAMS) == {
             "events": [],

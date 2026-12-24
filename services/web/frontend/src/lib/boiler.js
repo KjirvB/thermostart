@@ -43,3 +43,8 @@ export function burning(model) {
 
 // A capability: "yes" | "no" | "zero" | "unknown".
 export const reports = (model, key) => (model.capabilities || {})[key] === "yes";
+
+// Does the boiler report a fault, by its flag or an error code?
+export function hasFault(model) {
+  return boilerFlags(model.ot0).fault || (model.live?.fault?.boiler_error ?? 0) > 0;
+}

@@ -4,10 +4,10 @@
 // Boiler tab is hidden then and this page is reached from Settings).
 // Read-only.
 import React, { useEffect, useRef, useState } from "react";
-import { t } from "../i18n.js";
+import { t } from "../../src/lib/i18n.js";
 import { useStore } from "../store.jsx";
-import { hhmm } from "../format.js";
-import { localNow } from "../schedule.js";
+import { hhmm } from "../../src/lib/format.js";
+import { localNow } from "../../src/lib/schedule.js";
 import {
   BoilerDetails,
   BoilerFault,

@@ -1,10 +1,10 @@
 // Agenda: the month calendar with exception days marked, and the panel of the
 // tapped day (its week blocks with exceptions laid over them).
 import React from "react";
-import { t } from "../i18n.js";
-import { cap, dayShort, minutesToHhmm, MONTHS } from "../format.js";
-import { DAY_MS, dayRows, program, startOfDay, weekday } from "../schedule.js";
-import { carriedNote, daysInMonth, effectiveExceptions, exceptionDays, longDayLabel, MINUTE, programLabel } from "./AgendaUtil.js";
+import { t } from "../../src/lib/i18n.js";
+import { cap, dayShort, minutesToHhmm, MONTHS } from "../../src/lib/format.js";
+import { DAY_MS, dayRows, program, startOfDay, weekday } from "../../src/lib/schedule.js";
+import { carriedNote, daysInMonth, effectiveExceptions, exceptionDays, longDayLabel, MINUTE, programLabel } from "../../src/lib/agenda.js";
 
 const MUTED = "var(--t5E6472, #5E6472)";
 
